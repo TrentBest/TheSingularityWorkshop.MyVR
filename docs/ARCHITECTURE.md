@@ -131,3 +131,16 @@ does not disconnect the device session.
 This is a host-neutral presentation seam, not a spatial renderer. Swapchains, frame
 submission, pose-driven layout, controller/hand input, and physical Quest validation
 remain separate implementation gates.
+
+## Reader presentation snapshot
+
+`ExperienceReaderPresentation` projects the active reader position into an immutable,
+host-neutral view model. It exposes the current content, ordinal/progress, bounded
+navigation availability, and accessible labels for dedication, numbered story pages,
+and closing content. A renderer can consume the same snapshot for a spatial panel or
+a complete static reading surface without owning navigation or manuscript state.
+
+The snapshot carries a motion preference (`Standard`, `Reduced`, or `Static`).
+These preferences do not alter content or navigation; the eventual host renderer is
+responsible for honoring them when choosing transitions. This is a presentation
+contract, not a renderer or a claim that Quest frame submission exists.
