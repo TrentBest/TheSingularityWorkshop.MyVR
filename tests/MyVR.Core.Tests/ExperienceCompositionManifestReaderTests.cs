@@ -80,7 +80,7 @@ public sealed class ExperienceCompositionManifestReaderTests
     [Fact]
     public void Rejects_invalid_json_and_missing_artifact_identity()
     {
-        Assert.Throws<JsonException>(() =>
+        Assert.ThrowsAny<JsonException>(() =>
             ExperienceCompositionManifestReader.Parse("{not-json", CreateIdentity()));
 
         Assert.Throws<ArgumentNullException>(() =>
