@@ -97,3 +97,37 @@ MyVR may consume semantic GUI/interaction concepts where useful, but GUI Core mu
 ## Guiding principle
 
 > **MyVR is a window into an Experience, not the Experience itself.**
+
+## Experience reader integration
+
+The first reader slice consumes the Experiences repository's
+`experiences/Lenny/CompositionManifest.json` schema version 1 through
+`ExperienceCompositionManifestReader`.
+
+The adapter projects only the reader-facing fields:
+
+- title;
+- dedication stable ID and exact text;
+- ordered story-page number, stable ID, and exact text;
+- closing-page stable ID and exact text.
+
+It does not copy the manuscript into MyVR, interpret StoryBuilder authoring metadata,
+or create a second composition/authoring schema. The Experiences manifest remains the
+content source; StoryBuilder remains responsible for authoring, provenance, canon, and
+review.
+
+The parser requires an `ExperienceIdentity` supplied by the trusted artifact-resolution
+boundary. The current Lenny composition manifest's schema version and source-manuscript
+Git blob SHA are not a published artifact identity. The immutable Experience identity
+contract is tracked upstream in
+[Experiences issue #74](https://github.com/TrentBest/TheSingularityWorkshop.Experiences/issues/74).
+
+`ExperienceReaderCoordinator` binds a reader session to a `MyVrSession`. It permits
+reader start and navigation only while the device session is Ready or Immersive, rejects
+a document whose immutable Experience identity does not match the device session, and
+blocks presentation commands while the device session is suspended. Closing the reader
+does not disconnect the device session.
+
+This is a host-neutral presentation seam, not a spatial renderer. Swapchains, frame
+submission, pose-driven layout, controller/hand input, and physical Quest validation
+remain separate implementation gates.
