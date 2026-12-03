@@ -17,7 +17,7 @@ public sealed class ExperienceReaderCoordinatorTests
 
         Assert.True(coordinator.IsReading);
         Assert.Equal(ExperienceReaderContentKind.Dedication, coordinator.CurrentContent.Kind);
-        Assert.Same(reader, reader);
+        Assert.Same(device.Experience, reader.Document.Experience);
     }
 
     [Fact]
@@ -123,11 +123,6 @@ public sealed class ExperienceReaderCoordinatorTests
             {
                 session.TransitionTo(state);
             }
-        }
-
-        if (target == ImmersiveSessionState.Suspended)
-        {
-            session.TransitionTo(ImmersiveSessionState.Suspended);
         }
 
         return session;
