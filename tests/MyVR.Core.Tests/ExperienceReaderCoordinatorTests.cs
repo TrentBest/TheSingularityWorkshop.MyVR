@@ -18,7 +18,7 @@ public sealed class ExperienceReaderCoordinatorTests
         Assert.True(coordinator.IsReading);
         Assert.Equal(ExperienceReaderContentKind.Dedication, coordinator.CurrentContent.Kind);
         Assert.Equal(device.Experience, reader.Document.Experience);
-        Assert.Same(CreateIdentity(), reader.Document.Experience);
+        Assert.Same(identity, reader.Document.Experience);
     }
 
     [Fact]
