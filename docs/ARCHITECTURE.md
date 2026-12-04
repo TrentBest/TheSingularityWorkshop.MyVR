@@ -6,9 +6,11 @@
 The visual emphasizes that VR is one manifestation in a capability arrangement, not a mandatory rung in a platform ladder.
 
 
-**MyVR is the VR-device manifestation of The Singularity Workshop.**
+**MyVR is the VR-device execution pipeline for The Singularity Workshop Experiences.**
 
-It is a client for presenting and interacting with Workshop Experiences through VR-capable devices. It is not a second FSM_COS, a replacement for AnyApp, or the canonical owner of Experience state.
+It resolves and runs Experiences on the headset, owns immersive-session lifecycle and device-local input, and executes frame-critical presentation and interaction locally. It is not a second FSM_COS, a replacement for AnyApp, or the canonical owner of Experience identity or authoring state.
+
+The default startup target is **Experience 0: The Workshop Moniker**. This is the first real Experience, not a renderer smoke scene or a temporary logo overlay. The Renderer-owned moniker asset informs its visual manifestation, while the Experience contract remains the authority for identity, content, and behavior.
 
 ## System position
 
@@ -21,10 +23,10 @@ composition / runtime
     |
 +-----------+-----------+-----------+
 |           |           |           |
-WebApp      AnyApp      MyVR
-browser     desktop     VR client
-compute     local       immersive
-APIs        compute     presentation
+WebApp      AnyApp desktop host      MyVR
+browser     optional delegated      VR-device
+manifest.   compute/services        execution
+
 ```
 
 The WebApp, AnyApp, and MyVR manifestations have different capabilities. The Experience creator decides which capabilities are required, preferred, optional, or delegable.
@@ -76,13 +78,11 @@ A VR device should never need to understand FSM_COS or MicroBundleRepository imp
 
 ## Relationship to AnyApp
 
-AnyApp and MyVR are complementary manifestations. AnyApp can provide local services and computation that are inappropriate for a headset. MyVR provides immersive representation and device interaction.
+AnyApp does **not** run inside MyVR and is not installed as a VR companion application. It is a separate desktop process that can act as a local compute/service host. MyVR may bridge to it when an Experience declares work that can be delegated to desktop CPU/GPU resources, storage, persistence, or artifact services.
 
-AnyApp is **not dependent on MyVR**. It can run an Experience independently, work with WebApp without VR, or participate with MyVR when an Experience explicitly benefits from the combination.
+The MyVR execution pipeline remains on the headset. It owns startup, the immersive session, frame scheduling, rendering, pose response, and immediate interaction. Frame-critical work must stay local and must not wait on the desktop bridge. Delegated requests need explicit capability contracts, bounded payloads, identity/session binding, timeout/cancellation, and a defined disconnected fallback.
 
-Likewise, MyVR can operate without AnyApp when the Experience requirements and device capabilities permit it.
-
-This is a companion relationship, not a requirement that MyVR become a thin remote display. Frame-critical work must remain locally viable on the VR device.
+AnyApp remains independently usable without MyVR. MyVR must also launch and run Experience 0 without AnyApp. Desktop delegation is optional for the default Experience unless its future contract explicitly states otherwise.
 
 ## Relationship to WebApp
 
@@ -96,7 +96,7 @@ MyVR may consume semantic GUI/interaction concepts where useful, but GUI Core mu
 
 ## Guiding principle
 
-> **MyVR is a window into an Experience, not the Experience itself.**
+> **MyVR executes the Experience on the VR device; AnyApp may host delegated computation on a separate desktop.**
 
 ## Experience reader integration
 
@@ -144,3 +144,12 @@ The snapshot carries a motion preference (`Standard`, `Reduced`, or `Static`).
 These preferences do not alter content or navigation; the eventual host renderer is
 responsible for honoring them when choosing transitions. This is a presentation
 contract, not a renderer or a claim that Quest frame submission exists.
+
+
+## Experience 0 — default startup Experience
+
+The Workshop moniker is itself **Experience 0**, the default Experience. MyVR startup should resolve its canonical Experience artifact and enter it as the initial immersive destination. The first Quest acceptance test is therefore: launch MyVR and see the actual Experience 0 manifestation—not a generic test panel or an Android host-status screen.
+
+The existing Renderer asset at `docs/assets/moniker.svg` is the authored visual reference. Its animated typography, palette, glow, and orbital field should inform the VR manifestation, but SVG/CSS/SMIL behavior must be deliberately translated to the chosen rendering path; copying the SVG into a texture is not evidence that its living presentation has been reproduced. Do not invent the immutable Experience identity while the canonical artifact contract is unresolved.
+
+The VR-device execution pipeline must be independently launchable. AnyApp is a separate desktop execution host reachable through an optional bridge for explicitly delegated non-frame-critical computation. It is never a process hosted inside MyVR.
