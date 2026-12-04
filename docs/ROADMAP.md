@@ -27,16 +27,22 @@ Implemented in the separate Quest 2 Android host:
 - [x] Android-coordinated OpenXR event polling and session lifecycle handling, including READY/resume gating, STOPPING, terminal session states, and ordered teardown.
 - [x] CI Release build, signed APK packaging, packaged-loader verification, and artifact upload.
 
-Still outstanding:
+Still outstanding — in this order:
 
-- [ ] Install and run the APK on a physical Quest 2; verify loader initialization, extension discovery, HMD selection, Vulkan creation, OpenXR session creation, and Android pause/resume lifecycle.
+- [ ] Create and validate the primary stereo projection swapchain from runtime-reported view configuration, image formats, dimensions, and sample counts.
+- [ ] Implement a lifecycle-correct wait/begin/locate/acquire/wait/release/end frame loop, including safe behavior when the session is not running or is not focused.
+- [ ] Implement a real Vulkan renderer and draw the Renderer-owned Workshop moniker on a readable spatial panel. Keep this first visual as a clearly labelled host-rendering smoke scene; it is not the canonical published Moniker Experience.
+- [ ] Add deterministic tests for frame coordination, view/projection data, swapchain selection, resource lifetime, and failure/teardown paths; add CI checks for shader and asset packaging plus APK contents.
+- [ ] Exercise the rendering path with the strongest available desktop/headless harness and capture CI/package evidence.
+- [ ] Only after the preceding gates pass, ask the owner to configure and run the APK on the physical Quest 2. The requested device session should be limited to final runtime compatibility and visual confirmation.
 - [ ] Record device/runtime versions and preserve the first complete device log as runtime evidence.
-- [ ] Add a semantic input adapter only after the FSM_UserIO dependency-policy gate is available and approved.
-- [ ] Verify the first real device lifecycle without making frame-critical work network-dependent.
+- [ ] Add semantic controller/hand input only after the first visible moniker and the FSM_UserIO dependency-policy gate are available and approved.
 
-**Evidence boundary:** CI proves that the Android host builds and packages the loader into an APK. It does not prove runtime initialization or lifecycle behavior on a headset. The fake adapter proves only the portable core contract; it is not hardware detection. No physical Quest validation has yet been recorded.
+**Owner setup gate:** Do not ask the owner to perform Quest Developer Mode, USB debugging, Android tooling, installation, or runtime configuration until the moniker renderer, swapchain, frame loop, APK packaging checks, deterministic tests, and pre-device harness are complete. Track this gate in [issue #42](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/issues/42).
 
-The host currently has no swapchain, frame loop, frame submission, spatial rendering, live tracking, or controller/hand input. Those are subsequent gates, not implied by session creation.
+**Evidence boundary:** CI proves that the Android host builds and packages the loader into an APK. It does not prove runtime initialization, frame submission, or visual output on a headset. The fake adapter proves only the portable core contract; it is not hardware detection. No physical Quest validation has yet been recorded.
+
+The host currently has no swapchain, frame loop, frame submission, spatial rendering, live tracking, or controller/hand input. Session creation is not visual output.
 
 ## Phase 2 - Creator-defined Experience requirements
 
