@@ -14,7 +14,6 @@
     "feature/myvr-business-site",
     "feature/myvr-core-session",
     "feature/myvr-device-session-core",
-    "feature/myvr-fsm-foundry-reference-migration",
     "feature/myvr-lenny-reader-projection",
     "feature/myvr-tactical-command-facade",
     "feature/myvr-tactical-command-workflow",
@@ -24,9 +23,9 @@
     "feature/quest2-session-lifecycle-bridge",
     "master"
   ],
-  "branch_count": 17,
+  "branch_count": 16,
   "status": "NON-COMPLIANT",
-  "evaluated_at": "2026-12-03T03:46:40Z",
-  "workflow_run": "https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47030190383",
-  "triggering_commit": "a0041e72ed651a02e1eef6d4987f80f3993034a4"
+  "evaluated_at": "2026-12-04T04:55:36Z",
+  "workflow_run": "https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47270063505",
+  "triggering_commit": "2f38b749eb167728ad785756292d149e2394e85d"
 }
