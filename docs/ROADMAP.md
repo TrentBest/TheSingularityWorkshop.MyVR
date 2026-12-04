@@ -62,7 +62,7 @@ The baseline Experience 0 path must run on MyVR alone without an AnyApp connecti
 
 Connect the VR-device execution pipeline to a separate desktop AnyApp host when an Experience requires or benefits from desktop CPU/GPU computation or other local services. Negotiate capabilities, bind requests to the same immutable Experience/session identity, and delegate one non-frame-critical operation with timeout, cancellation, reconnect, and disconnected fallback behavior.
 
-AnyApp remains independently usable without MyVR. It is never run inside the headset.
+AnyApp remains independently usable without MyVR. It is never run inside the headset. The bridge contract and validation plan are tracked in [issue #43](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/issues/43).
 
 ## Phase 5 - WebApp + MyVR
 
