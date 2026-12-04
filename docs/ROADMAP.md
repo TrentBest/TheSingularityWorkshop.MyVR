@@ -4,7 +4,7 @@
 
 ## Phase 0 - Theory
 
-Define MyVR as the VR manifestation/client and lock boundaries with Experience, AnyApp, WebApp, GUI, and FSM_COS.
+Define MyVR as the VR-device Experience execution pipeline. Establish Experience 0—the Workshop Moniker—as the default startup Experience. Define AnyApp as a separate desktop compute/service host reached through an optional delegation bridge, never an application running inside MyVR.
 
 ## Phase 1 - Device Skeleton
 
@@ -31,7 +31,7 @@ Still outstanding — in this order:
 
 - [ ] Create and validate the primary stereo projection swapchain from runtime-reported view configuration, image formats, dimensions, and sample counts.
 - [ ] Implement a lifecycle-correct wait/begin/locate/acquire/wait/release/end frame loop, including safe behavior when the session is not running or is not focused.
-- [ ] Implement a real Vulkan renderer and draw the Renderer-owned Workshop moniker on a readable spatial panel. Keep this first visual as a clearly labelled host-rendering smoke scene; it is not the canonical published Moniker Experience.
+- [ ] Implement the real Vulkan renderer and render **Experience 0: The Workshop Moniker** as the default immersive destination. Preserve the authored moniker's identity and living visual character through a deliberate VR rendering adaptation; do not reduce the default Experience to a disposable logo smoke scene.
 - [ ] Add deterministic tests for frame coordination, view/projection data, swapchain selection, resource lifetime, and failure/teardown paths; add CI checks for shader and asset packaging plus APK contents.
 - [ ] Exercise the rendering path with the strongest available desktop/headless harness and capture CI/package evidence.
 - [ ] Only after the preceding gates pass, ask the owner to configure and run the APK on the physical Quest 2. The requested device session should be limited to final runtime compatibility and visual confirmation.
@@ -44,25 +44,25 @@ Still outstanding — in this order:
 
 The host currently has no swapchain, frame loop, frame submission, spatial rendering, live tracking, or controller/hand input. Session creation is not visual output.
 
-## Phase 2 - Creator-defined Experience requirements
+## Phase 2 - Experience 0 and creator-defined requirements
 
-Resolve an immutable published Experience identity and its declared capability requirements.
+Resolve the canonical immutable identity for Experience 0 and its declared capability requirements. MyVR startup must select Experience 0 by default and execute its baseline immersive presentation locally.
 
-Determine whether the current VR device can satisfy the required immersive and interaction capabilities locally, and identify optional/delegable work that may be supplied by WebApp and/or AnyApp.
+Determine whether the VR device can satisfy the required immersive and interaction capabilities locally. Identify optional/delegable work that a separate desktop AnyApp host may supply through the MyVR bridge. AnyApp is not embedded in or launched by MyVR.
 
 A requirement failure is an Experience capability mismatch, not a reason to redefine MyVR's architectural role.
 
-## Phase 3 - First Experience
+## Phase 3 - Experience 0 manifestation
 
-Load the permitted representation, present a minimal spatial environment, and support one bounded interaction.
+Resolve and open the canonical Workshop Moniker Experience on MyVR startup. Render its authored identity and presentation in the headset, then support its first bounded interaction. This is the first actual Experience, not a smoke scene.
 
-The first Experience should explicitly demonstrate at least one requirement that can be satisfied by MyVR alone.
+The baseline Experience 0 path must run on MyVR alone without an AnyApp connection.
 
-## Phase 4 - Companion
+## Phase 4 - Desktop execution bridge
 
-Connect MyVR to AnyApp when the Experience requires or benefits from desktop capabilities, exchange capabilities, synchronize Experience/session identity, heartbeat and reconnect, and delegate one non-frame-critical operation.
+Connect the VR-device execution pipeline to a separate desktop AnyApp host when an Experience requires or benefits from desktop CPU/GPU computation or other local services. Negotiate capabilities, bind requests to the same immutable Experience/session identity, and delegate one non-frame-critical operation with timeout, cancellation, reconnect, and disconnected fallback behavior.
 
-AnyApp remains independently usable without MyVR.
+AnyApp remains independently usable without MyVR. It is never run inside the headset.
 
 ## Phase 5 - WebApp + MyVR
 
