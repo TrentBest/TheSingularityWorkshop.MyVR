@@ -3,7 +3,11 @@
 An Experience is independent of its client. The same immutable Experience identity may be executed through MyVR on a VR device, with optional delegated desktop computation supplied by a separate AnyApp process. AnyApp is not installed or run inside MyVR.
 
 ```
-Experience 0: The Workshop Moniker (default Experience)
+Experience 0: The Workshop Moniker (initial arrival Experience)
+                  |
+        explicit visitor transition
+                  |
+        Workshop Experience (destination)
                   |
         BundleId + Version + ContentHash
                   |
@@ -39,13 +43,15 @@ A VR device can therefore be insufficient for a particular Experience without be
 
 ## MyVR execution and AnyApp delegation
 
-MyVR is the execution pipeline on the VR device. It resolves and starts the default Experience, owns the immersive session, schedules frame-critical work, presents the Experience, and routes device input. It is not merely a remote display and does not require AnyApp to launch.
+MyVR is the execution pipeline on the VR device. It resolves and starts Experience 0: the Workshop Moniker as the initial arrival Experience, owns the immersive session, schedules frame-critical work, presents the Experience, and routes device input. From the Moniker, the visitor can enter the distinct Workshop Experience destination. MyVR hosts this journey but does not own Experience authoring or publisher authority. It is not merely a remote display and does not require AnyApp to launch.
 
 AnyApp is a separate desktop application/process. When available, a MyVR-to-AnyApp bridge can discover the desktop host, negotiate capabilities, establish an authenticated local session, and delegate explicitly declared non-frame-critical work such as CPU/GPU computation, persistence, or artifact services. The desktop can host computation locally; it does not run the MyVR application or replace the VR execution loop.
 
-The first boot target is **Experience 0: The Workshop Moniker**, the Workshop's default Experience. It is a real Experience with its own identity and authored presentation—not a temporary logo test or disposable smoke scene. Opening MyVR should resolve and enter this default Experience. The Renderer-owned moniker asset is a visual source, not a substitute for the Experience's canonical identity, behavior, and content contract.
+**Experience 0: The Workshop Moniker** is the initial boot target and arrival threshold. It is a real Experience with its own identity and authored presentation—not a temporary logo test or disposable smoke scene. Opening MyVR should resolve and enter it first. The Renderer-owned moniker asset is a visual source, not a substitute for the Experience's canonical identity, behavior, and content contract.
 
-The execution arrangement is capability-driven. MyVR alone must be sufficient for the default Experience's baseline immersive presentation. A desktop AnyApp host is optional unless a particular Experience declares a required delegated capability.
+The visitor's next destination is the distinct **Workshop Experience**. It is the parent ecosystem's home/workspace and the only Experience authorized to admit content into that parent ecosystem. Independent child ecosystems may publish within their own namespaces; importing content into the parent requires explicit Workshop-controlled review and authorization. MyVR executes and presents this transition but does not confer publication rights.
+
+Both Experience identities must be resolved from the canonical Experiences contract; MyVR must not invent IDs, versions, or content hashes. The execution arrangement is capability-driven. MyVR alone must be sufficient for the Moniker arrival and Workshop destination's baseline immersive presentation. A desktop AnyApp host is optional unless a particular Experience declares a required delegated capability.
 
 ## Session
 
