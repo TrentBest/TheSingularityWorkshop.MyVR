@@ -7,9 +7,9 @@
 
 ## 01 What
 
-**MyVR is the VR-device manifestation of The Singularity Workshop.**
+**MyVR is the VR-device execution pipeline for The Singularity Workshop Experiences.**
 
-MyVR is a client specifically for VR-capable devices. It presents and interacts with Experiences without becoming the Experience runtime itself.
+MyVR resolves and executes Experiences on VR-capable devices, owns the immersive session and device-local input, and keeps frame-critical presentation local. Experience identity, authored meaning, and publication authority remain in their canonical Workshop contracts.
 
 ## 02 Why
 
@@ -19,7 +19,7 @@ An Experience should keep its identity and meaning when its presentation changes
 
 ![MyVR capability arrangement](docs/assets/myvr-capability-arrangement.svg)
 
-MyVR contributes immersive capabilities; the Experience decides whether those capabilities participate alone or alongside WebApp and AnyApp.
+MyVR executes the selected Experience on the headset. WebApp remains an independent browser manifestation; AnyApp is a separate desktop process that may provide explicitly delegated non-frame-critical computation or services.
 
 ### Manifestations and identity
 
@@ -41,9 +41,15 @@ MyVR can operate without AnyApp. When a companion is available, MyVR may delegat
 
 The architecture is intentionally engine-neutral. WebXR, native VR APIs, OpenXR, or device-specific adapters may be used behind the MyVR boundary as implementation choices.
 
+### Startup journey: Moniker → Workshop
+
+MyVR first opens **Experience 0: The Workshop Moniker**, the visitor's arrival and identity threshold. From there, the visitor can enter the distinct **Workshop Experience**, the destination workspace for discovering and loading Experiences and participating in the Workshop ecosystem.
+
+The Workshop Experience is the sole authority allowed to admit content into the parent Workshop ecosystem. Child or parallel ecosystems may own their own users, hosting, authoring, modification, and publication, but only within their own namespaces. Importing into the parent requires explicit Workshop-controlled review and authorization. MyVR executes and presents the journey; it does not grant publication authority.
+
 ### Guiding principle
 
-> **MyVR is a window into an Experience, not the Experience itself.**
+> **MyVR runs the Experience; the Experience owns its meaning; Workshop owns parent admission.**
 
 ### Implementation status
 
@@ -55,7 +61,7 @@ The first executable slice is a **headless, engine-neutral .NET 8 core**:
 - not yet implemented: swapchain creation, frame submission, spatial rendering, live tracking, or controller/hand input;
 - not yet verified: runtime initialization and lifecycle behavior on a physical Quest headset.
 
-The core has no FSM_COS, FSM_UserIO, GUI, AnyApp, or VR SDK dependency. MyVR does not compose Experiences or own workflow execution.
+The core has no FSM_COS, FSM_UserIO, GUI, AnyApp, or VR SDK dependency. Composition and publication policy remain outside MyVR; its host resolves the selected canonical Experience and executes the device-side presentation.
 
 ## 04 See it in a minute
 
