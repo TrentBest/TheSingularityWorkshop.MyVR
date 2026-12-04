@@ -15,21 +15,22 @@ The default startup target is **Experience 0: The Workshop Moniker**. This is th
 ## System position
 
 ```
-Experience
-    |
-creator-declared requirements
-    |
-composition / runtime
-    |
-+-----------+-----------+-----------+
-|           |           |           |
-WebApp      AnyApp desktop host      MyVR
-browser     optional delegated      VR-device
-manifest.   compute/services        execution
-
+             Experience 0 / other Experience
+                         |
+              canonical artifact identity
+                         |
+              MyVR execution pipeline
+                 on the VR device
+                         |
+          +--------------+----------------+
+          |                               |
+   frame-critical work             optional bridge
+   rendering / pose / input                |
+                                   desktop AnyApp process
+                                   delegated CPU/GPU work
 ```
 
-The WebApp, AnyApp, and MyVR manifestations have different capabilities. The Experience creator decides which capabilities are required, preferred, optional, or delegable.
+WebApp remains an independent browser manifestation and discovery surface. AnyApp is a separate desktop process, not a component hosted by MyVR. Each Experience declares which capabilities are required, preferred, optional, or delegable.
 
 ## Responsibilities
 
