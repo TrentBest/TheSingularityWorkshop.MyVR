@@ -33,9 +33,13 @@ The Khronos loader is distributed as an Android AAR. The `AndroidMavenLibrary` b
 
 The AAR packages `libopenxr_loader.so`. The host explicitly loads that exact library name and supplies Silk.NET with a native context backed by its exports; Silk.NET's default Android search name includes a `.so.1` suffix and does not match the AAR's packaged filename.
 
-## First physical-device test
+## Deferred physical-device test — do not run yet
 
-The current CI-produced APK is an ARM64 signed package named `myvr-quest2-android-arm64-apk`. Download it from the latest successful [Quest 2 Android workflow](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/workflows/quest2-android.yml). The artifact is retained for seven days, so download it before it expires.
+**Owner setup is intentionally blocked at this stage.** The current candidate has no projection swapchain, frame submission, or moniker renderer. A successful APK build is not the result the owner asked to see.
+
+Do not ask the owner to enable Developer Mode, install Android platform-tools, connect the headset, install the APK, or configure the runtime until [issue #42](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/issues/42) is complete and the pre-device checks are green.
+
+After that gate is declared ready, the ARM64 signed package named `myvr-quest2-android-arm64-apk` will be available from the [Quest 2 Android workflow](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/workflows/quest2-android.yml). The artifact is retained for seven days, so download it after the gate is ready.
 
 Before connecting the headset, enable Meta Quest Developer Mode for the headset/account and USB debugging when prompted. Connect the headset by USB and accept the debugging authorization prompt. With Android platform-tools installed, run:
 

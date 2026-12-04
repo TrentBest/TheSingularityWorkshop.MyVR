@@ -54,6 +54,14 @@ A desktop OpenXR run, simulator, successful C# compilation, or headless CI is no
 
 If the managed experiment cannot satisfy loader initialization, native library packaging, graphics interop, or lifecycle requirements without fragile workarounds, use the Khronos/Meta-supported native C/C++ Android OpenXR host. Keep the host boundary narrow and explicit. Do not pretend native C++ can directly consume the C# core: define and test a small interop contract before coupling the two.
 
+## Owner setup gate — do not request Quest configuration yet
+
+The owner has explicitly asked not to spend time on Developer Mode, USB debugging, Android tooling, APK installation, or headset configuration until the app is expected to display the Workshop moniker.
+
+That is the correct order. The current host has no swapchain, frame loop, frame submission, or renderer. **Do not treat the current signed APK as a device-test request.** Complete [MyVR issue #42](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/issues/42) first: implement the projection swapchain and frame loop, render the existing Renderer-owned moniker, verify asset/shader packaging, pass deterministic tests, and exercise the strongest available pre-device harness. Only then ask for the physical Quest 2 as the final runtime/visual confirmation gate.
+
+A CI build or desktop harness can reduce risk but cannot guarantee Quest runtime compatibility. The final request should be explicit about the remaining uncertainty and limited to verifying the real headset path.
+
 ## Experience integration is intentionally later
 
 This host spike must not invent or duplicate the Workshop Moniker Experience. The final vertical slice must consume the published, host-neutral Moniker artifact and canonical session/requirements contracts owned by Experiences. Until those contracts are available, a generic test presentation is only an OpenXR host smoke test and must be labeled as such.
