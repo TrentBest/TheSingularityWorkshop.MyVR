@@ -1,30 +1,49 @@
 # Experience Manifestation
 
-An Experience is independent of its client. The same immutable Experience identity may be manifested through WebApp, AnyApp, or MyVR.
+An Experience is independent of its client. The same immutable Experience identity may be manifested through WebApp, AnyApp, or MyVR. Each host supplies a different environment and capability set; none becomes the canonical owner of Experience meaning.
 
+## Composition, execution, and manifestation
+
+```text
+Experience definition / manifest + configuration
+                      |
+                      v
+                   FSM_COS
+        dependency resolution / validation
+                      |
+                      v
+                RuntimeAssembly
+                      |
+              host receives assembly
+                      |
+                      v
+                FSM_Execution
+       shared execution lifecycle / outcomes
+                      |
+             host capability adapters
+                      |
+          +-----------+-----------+
+          |           |           |
+        WebApp      AnyApp       MyVR
+        browser     desktop      VR device
+                                OpenXR / Vulkan
 ```
-Experience
-    |
-BundleId + Version + ContentHash
-    |
-creator-declared requirements
-    |
-+---------+---------+---------+
-|         |         |         |
-WebApp   AnyApp    MyVR
-browser  desktop   VR
-```
+
+**FSM_COS composes the runtime. FSM_Execution executes composed work. The host connects that execution to its environment.** MyVR is one such host; it owns the VR device/session boundary, not the shared composition or execution kernel.
+
+The typed handoff from `RuntimeAssembly` to FSM_Execution is an upstream integration contract tracked in [FSM_Execution issue #23](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/issues/23). It is not yet proven in MyVR source. Do not describe the complete path as implemented until the contract and a host integration test demonstrate it.
 
 ## Identity
 
 MyVR must never invent a second identity for an Experience. The canonical artifact identity is BundleId + Version + ContentHash. An immersive session has a separate session identity.
+
+The Experience definition/publication authority owns canonical identity and immutable content. MyVR resolves and validates the supplied identity; it does not substitute Git blob provenance or a local display identifier.
 
 ## Creator-owned requirements
 
 The Experience creator defines what the Experience requires.
 
 Requirements may include:
-
 - **Required** capabilities needed for entry or a defined feature.
 - **Preferred** capabilities or execution locations.
 - **Optional** capabilities that improve the Experience when available.
@@ -33,40 +52,41 @@ Requirements may include:
 
 A VR device can therefore be insufficient for a particular Experience without being insufficient for MyVR as a client.
 
+## Host responsibilities
+
+The host receives the composed runtime and supplies adapters/capabilities for its environment. For MyVR, those include device/runtime discovery, Android activity lifecycle, OpenXR session lifecycle, frame timing, stereo views, swapchain management, input, spatial presentation, and device recovery.
+
+FSM_Execution owns shared execution lifecycle/orchestration for composed work through its supported contracts. MyVR invokes and integrates that shared execution through a host adapter; it does not create a duplicate executor.
+
+## Real-time boundary
+
+The OpenXR frame loop remains MyVR-owned. Waiting for the runtime frame, beginning/ending the frame, locating views, acquiring/releasing swapchain images, and submitting projection layers are device-runtime responsibilities. They are not replaced by a generic workflow runner.
+
+FSM_Execution and the MyVR frame loop cooperate at a deliberate boundary: shared runtime work is executed through the shared execution contract, while pose response, frame scheduling, immediate input, and headset presentation remain local and latency-bounded.
+
 ## Capability combinations
 
-The system must not assume a linear capability ladder.
-
 Valid Experience arrangements may include:
-
-```
-MyVR
-WebApp + MyVR
-AnyApp
-AnyApp + MyVR
-WebApp + AnyApp
-WebApp + AnyApp + MyVR
-```
+- MyVR
+- WebApp + MyVR
+- AnyApp
+- AnyApp + MyVR
+- WebApp + AnyApp
+- WebApp + AnyApp + MyVR
 
 These are examples, not a fixed list. The Experience declares requirements; the coordination layer evaluates available capabilities.
 
-## Session
+## Session and state ownership
 
 A MyVR session should distinguish Disconnected, Discovering, Connecting, Connected, Synchronizing, Ready, Immersive, and Suspended.
 
-## Shared state
-
-MyVR owns device-local pose/input state. AnyApp owns services explicitly delegated to it. WebApp owns browser-local state and APIs within its authority. Experience/runtime ownership is defined by contract.
+MyVR owns device-local pose/input state. AnyApp owns services explicitly delegated to it. WebApp owns browser-local state and APIs within its authority. Shared Experience/runtime state follows the canonical Experience and execution contracts.
 
 Conflicts are resolved by protocol semantics, not by whichever client sends last.
 
 ## Simultaneous participation
 
-All manifestations may participate in one Experience at the same time.
-
-For a sufficiently ambitious Experience, MyVR may provide frame-critical immersive interaction, WebApp may provide browser APIs or additional compute, and AnyApp may provide desktop CPU/GPU computation, persistence, artifact caching, or other explicitly delegated services.
-
-The clients remain independent even while coordinated.
+All manifestations may participate in one Experience at the same time. MyVR may provide frame-critical immersive interaction, WebApp may provide browser-native capabilities, and AnyApp may provide desktop computation, persistence, or artifact services. Each remains an independent host even while coordinated.
 
 ## Co-entanglement
 
