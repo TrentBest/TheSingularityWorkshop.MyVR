@@ -1,98 +1,114 @@
 # MyVR Architecture
 
 ## Purpose
+
 ![MyVR capability arrangement](assets/myvr-capability-arrangement.svg)
 
-The visual emphasizes that VR is one manifestation in a capability arrangement, not a mandatory rung in a platform ladder.
+**MyVR is the VR-device manifestation of The Singularity Workshop.** It is a client host for presenting and interacting with Workshop Experiences through VR-capable devices. It is not a second FSM_COS, a replacement for AnyApp, or the canonical owner of Experience state.
 
+## The complete runtime path
 
-**MyVR is the VR-device manifestation of The Singularity Workshop.**
+The intended application path separates composition, shared execution, and host realization:
 
-It is a client for presenting and interacting with Workshop Experiences through VR-capable devices. It is not a second FSM_COS, a replacement for AnyApp, or the canonical owner of Experience state.
-
-## System position
-
+```text
+Experience manifest + configuration
+                 |
+                 v
+              FSM_COS
+  resolve dependencies, validate, compose
+                 |
+                 v
+           RuntimeAssembly
+                 |
+        handoff to the host
+                 |
+                 v
+          FSM_Execution
+ shared execution / lifecycle / outcomes
+                 |
+       host-supplied capabilities
+                 |
+                 v
+              MyVR
+ Android / OpenXR / Vulkan / device
 ```
-Experience
-    |
-creator-declared requirements
-    |
-composition / runtime
-    |
-+-----------+-----------+-----------+
-|           |           |           |
-WebApp      AnyApp      MyVR
-browser     desktop     VR client
-compute     local       immersive
-APIs        compute     presentation
-```
 
-The WebApp, AnyApp, and MyVR manifestations have different capabilities. The Experience creator decides which capabilities are required, preferred, optional, or delegable.
+- **Experience contracts** own Experience meaning, declared requirements, and canonical identity.
+- **FSM_COS** resolves MicroBundle dependencies, validates composition, and assembles a `RuntimeAssembly`. It does not become the application host or own the device lifecycle.
+- **The host** receives the assembled runtime, supplies environment-specific capabilities/adapters, and connects the execution result to its application environment.
+- **FSM_Execution** is the shared execution substrate. It owns the execution lifecycle and orchestration of composed work through explicit contracts; it must not become a MyVR-specific engine.
+- **MyVR** owns the VR host boundary and realizes the Experience through the headset's runtime, inputs, rendering, and presentation.
+
+The typed `RuntimeAssembly` → FSM_Execution handoff is tracked by [FSM_Execution issue #23](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/issues/23). The current FSM_Execution workflow coordinator does not yet consume `RuntimeAssembly`; MyVR must not claim that integration until the shared contract, adapter, and integration tests exist.
+
+## Shared execution is not the OpenXR frame scheduler
+
+The two responsibilities are complementary, not interchangeable.
+
+**FSM_Execution** coordinates execution of the composed runtime: lifecycle, orchestration, cancellation, completion, and outcomes according to its supported contracts.
+
+**MyVR** owns real-time VR device behavior: Android activity lifecycle, OpenXR instance/session lifecycle, frame timing, located stereo views, swapchain image ownership, frame submission, Vulkan presentation, tracking, controller/hand input, spatial interaction, haptics, and audio.
+
+The host connects the two. A MicroBundle's composed behavior can participate in the shared execution model, while MyVR continues to drive the OpenXR frame loop and keep latency-critical pose response and presentation local. Do not move the XR frame scheduler into FSM_Execution, and do not reimplement shared runtime orchestration inside MyVR.
+
+## Host capabilities and peer manifestations
+
+WebApp, AnyApp, and MyVR are peer client/application hosts. Each consumes shared contracts and supplies its own runtime-specific adapters, presentation, and environment lifecycle.
+
+- **WebApp** supplies browser reach, discovery, distribution, browser APIs, and browser-side capabilities.
+- **AnyApp** supplies desktop-local services, persistence, artifact caching, and explicitly delegated computation.
+- **MyVR** supplies immersive presentation, spatial interaction, and device capabilities.
+- **ServerApp** may offer optional remote computation; it is not a fourth client manifestation.
+
+An Experience may use one or several hosts according to creator-declared requirements. There is no fixed capability ladder.
 
 ## Responsibilities
 
-MyVR owns VR-device discovery, capability reporting, immersive-session lifecycle, headset/controller/hand input, VR-specific spatial presentation, VR interaction, device pose/input state, bounded Experience interactions, permitted companion communication, and graceful degradation when services are unavailable.
+MyVR owns:
+- VR device/runtime discovery and capability reporting.
+- Android/Quest application lifecycle and OpenXR session lifecycle.
+- OpenXR frame timing, stereo view acquisition, swapchain ownership, and frame submission.
+- Vulkan presentation/backend integration for the headset runtime.
+- Headset/controller/hand tracking and input mapping.
+- VR spatial presentation, interaction, haptics, and spatial audio.
+- Host adapters that connect the shared execution result to VR capabilities.
+- Graceful recovery when device/runtime services become unavailable.
 
-MyVR does not own Experience composition, MicroBundle arbitration, authoritative artifact identity, arbitrary assembly loading, desktop process control, the repository, browser UI, a duplicate GUI platform abstraction, or Unity-specific infrastructure.
+MyVR does not own:
+- Experience semantics or canonical artifact identity.
+- MicroBundle repository/storage or artifact authority.
+- MicroBundle dependency arbitration and composition.
+- A duplicate shared execution/orchestration kernel.
+- Desktop process control or a mandatory AnyApp connection.
+- A browser UI or a replacement GUI platform.
+- OpenXR/Vulkan types in portable core contracts.
 
-## Device capability is a constraint, not an Experience definition
+## Experience identity and capability
 
-An Experience can exceed the capabilities of the VR device.
+The canonical artifact identity is **BundleId + Version + ContentHash**. An immersive MyVR session has a separate session identity.
 
-That does not make MyVR a failed runtime. It means the Experience's declared requirements must be evaluated against the capabilities available across its manifestations.
-
-For example, an Experience may require:
-
-- MyVR for immersive presentation and immediate interaction;
-- WebApp for browser computation or browser-native APIs;
-- AnyApp for desktop CPU/GPU computation, storage, persistence, or artifact services;
-- or all three simultaneously.
-
-There is therefore no universal "VR -> WebApp -> AnyApp" upgrade ladder. The execution arrangement is selected from the creator's declared requirements and the capabilities actually available.
-
-## Device-first, Experience-first
-
-The client begins with device capability because VR hardware determines what can actually be presented. The Experience remains the semantic source.
-
-```
-device capability
-      |
-MyVR manifestation capability
-      |
-Experience requirements
-      |
-compatible execution arrangement
-      |
-Experience semantic surface
-      |
-VR representation
-      |
-user interaction
-      |
-bounded Experience event
-```
-
-A VR device should never need to understand FSM_COS or MicroBundleRepository implementation details.
+An Experience can require capabilities beyond the headset. That is a capability mismatch for that Experience, not a reason to redefine MyVR's role. Requirements may be satisfied locally or through explicitly permitted peer hosts, but frame-critical work must remain locally viable.
 
 ## Relationship to AnyApp
 
-AnyApp and MyVR are complementary manifestations. AnyApp can provide local services and computation that are inappropriate for a headset. MyVR provides immersive representation and device interaction.
+AnyApp is a separate desktop host and optional companion. It can provide local services or computation that are inappropriate for a headset. MyVR must start and present an eligible Experience without AnyApp. Any bridge is capability-driven, separately negotiated, bounded, and limited to non-frame-critical work.
 
-AnyApp is **not dependent on MyVR**. It can run an Experience independently, work with WebApp without VR, or participate with MyVR when an Experience explicitly benefits from the combination.
+## Relationship to Renderer and Visualize
 
-Likewise, MyVR can operate without AnyApp when the Experience requirements and device capabilities permit it.
+Renderer owns observer-relative representation selection and platform-neutral draw intent. Visualize owns backend-neutral visualization/resource resolution and backend execution. MyVR owns the OpenXR/Vulkan device integration and presentation target. MyVR must consume these shared contracts rather than invent a parallel geometry/material registry or move device handles into portable packages.
 
-This is a companion relationship, not a requirement that MyVR become a thin remote display. Frame-critical work must remain locally viable on the VR device.
+The OpenXR host must use the Vulkan instance/device/queue negotiated for the OpenXR session. A backend that creates an unrelated Vulkan device cannot present into that session's swapchain. Borrowed host-owned Vulkan context, explicit ownership semantics, real resource upload/submission, and swapchain interop must be proven before claiming a working renderer.
 
-## Relationship to WebApp
+## Evidence discipline
 
-WebApp provides browser reach, discovery, distribution, browser APIs, and browser-side computation where available. MyVR provides direct VR-device interaction.
+Keep these evidence levels distinct:
+1. Source contracts and implementation.
+2. Deterministic unit/integration tests.
+3. Exact-commit CI build/test/package evidence.
+4. Runtime integration evidence, including actual frame submission.
+5. Physical Quest compatibility and visual confirmation.
 
-An Experience may use WebApp + MyVR when the browser supplies capabilities the VR device lacks, or it may use WebApp + AnyApp + MyVR when the Experience requires the full coordinated environment.
-
-## Relationship to GUI
-
-MyVR may consume semantic GUI/interaction concepts where useful, but GUI Core must not become a VR SDK. Platform-specific VR types belong behind MyVR's device boundary.
+A successful Android build or APK package is not proof of OpenXR rendering or physical-headset operation.
 
 ## Guiding principle
 
