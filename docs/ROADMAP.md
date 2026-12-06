@@ -1,51 +1,63 @@
 # Roadmap
 
-## Phase 0 - Theory
+## Phase 0 — Architecture and domain boundaries
 
-Define MyVR as the VR manifestation/client and lock boundaries with Experience, AnyApp, WebApp, GUI, and FSM_COS.
+Define MyVR as the VR manifestation/host and align its contracts with Experiences, FSM_COS, FSM_Execution, Renderer, Visualize, AnyApp, WebApp, and the Quest runtime.
 
-## Phase 1 - Device Skeleton
+The execution path is:
 
-Establish the client project, detect VR/runtime capabilities, expose a minimal capability model, create a testable session state machine, and establish a semantic-to-VR boundary.
+```text
+Experience manifest -> FSM_COS -> RuntimeAssembly
+                                    |
+                              host receives
+                                    |
+                              FSM_Execution
+                                    |
+                              host adapters
+                                    |
+                                   MyVR
+```
 
-## Phase 2 - Creator-defined Experience requirements
+FSM_COS composes; FSM_Execution executes composed work; the host connects it to its environment. The typed RuntimeAssembly handoff is tracked in [FSM_Execution #23](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/issues/23) and is not yet proven in MyVR.
 
-Resolve an immutable published Experience identity and its declared capability requirements.
+## Phase 1 — Device and host skeleton
 
-Determine whether the current VR device can satisfy the required immersive and interaction capabilities locally, and identify optional/delegable work that may be supplied by WebApp and/or AnyApp.
+Establish the client project, detect VR/runtime capabilities, expose a minimal capability model, create a testable session state machine, and establish a semantic-to-VR boundary. Keep Android/OpenXR/Vulkan APIs behind MyVR-owned adapters.
 
-A requirement failure is an Experience capability mismatch, not a reason to redefine MyVR's architectural role.
+## Phase 2 — Shared runtime handoff
 
-## Phase 3 - First Experience
+Consume the canonical RuntimeAssembly contract from FSM_COS and the typed execution contract from FSM_Execution through a MyVR host adapter. Verify that the host can provide required capabilities, start/observe/cancel execution, and report terminal outcomes without taking ownership of the shared execution engine.
 
-Load the permitted representation, present a minimal spatial environment, and support one bounded interaction.
+This phase must be implemented and tested, not represented by documentation alone.
 
-The first Experience should explicitly demonstrate at least one requirement that can be satisfied by MyVR alone.
+## Phase 3 — Canonical Experience selection
 
-## Phase 4 - Companion
+Resolve Experience 0 (Workshop Moniker) and the distinct Workshop Experience through the Experiences publication/resolution contract. Validate immutable identity and declared capability requirements. Do not invent IDs, versions, or content hashes.
 
-Connect MyVR to AnyApp when the Experience requires or benefits from desktop capabilities, exchange capabilities, synchronize Experience/session identity, heartbeat and reconnect, and delegate one non-frame-critical operation.
+## Phase 4 — First immersive Experience
 
-AnyApp remains independently usable without MyVR.
+Open Experience 0 by default, render the actual authored Moniker Experience, and provide an explicit transition into the distinct Workshop Experience. The Moniker is not a disposable splash screen or generic placeholder.
 
-## Phase 5 - WebApp + MyVR
+## Phase 5 — Quest runtime and rendering
 
-Coordinate browser and VR manifestations when an Experience requires browser capabilities, browser computation, distribution, or other WebApp-native capabilities that are not available locally on the VR device.
+Implement runtime-selected stereo view configuration, swapchain creation, lifecycle-correct OpenXR frame loop, Vulkan rendering, projection submission, error-path resource cleanup, and Android pause/resume/session-loss recovery.
 
-## Phase 6 - Co-entangled Manifestations
+Integrate Renderer draw intent with Visualize resource resolution and an OpenXR-compatible borrowed Vulkan context. Add shader/asset packaging checks.
 
-WebApp <-> AnyApp <-> MyVR coordinated session, manifestation handoff, shared bounded Experience events, and capability-aware behavior.
+## Phase 6 — Companion
 
-Demonstrate an Experience that intentionally uses all three manifestations simultaneously.
+Connect MyVR to AnyApp only when the Experience requires or benefits from desktop capabilities. Negotiate explicit capabilities, bind requests to Experience/session identity, bound payloads/timeouts/cancellation, and provide deterministic disconnected fallback.
 
-## Phase 7 - Spatial Experience
+AnyApp remains a separate optional desktop process. Frame-critical work remains local.
 
-Observer/camera model, spatial layout, detail horizon, interaction horizon, controller/hand interaction, and appropriate audio/haptic affordances.
+## Phase 7 — Shared Experience and spatial depth
 
-## Phase 8 - Device Expansion
+Demonstrate the same canonical Experience across WebApp, AnyApp, and MyVR. Expand observer/camera model, spatial layout, detail horizon, interaction horizon, controller/hand interaction, and appropriate audio/haptic affordances.
 
-Additional runtimes, native/OpenXR implementations where appropriate, WebXR manifestation where appropriate, and device-specific optimization behind adapters.
+## Phase 8 — Device expansion
+
+Add additional runtimes and device-specific optimization behind adapters. Preserve the shared Experience identity and execution contracts.
 
 ## Non-goals
 
-MyVR is not Unity infrastructure, a second desktop host, a second composition OS, a repository server, a remote-control shell, a replacement for WebApp, or a requirement for every Experience.
+MyVR is not Unity infrastructure, a second desktop host, a second composition OS, a duplicate shared executor, a repository server, a remote-control shell, a replacement for WebApp, or a requirement for every Experience.
