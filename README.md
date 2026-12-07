@@ -1,4 +1,4 @@
-[![The Singularity Workshop animated moniker](https://raw.githubusercontent.com/TrentBest/TheSingularityWorkshop.Renderer/development/docs/assets/moniker.svg)](https://trentbest.github.io/TheSingularityWorkshop.MyVR/)
+![The Singularity Workshop animated moniker](https://raw.githubusercontent.com/TrentBest/TheSingularityWorkshop.Renderer/development/docs/assets/moniker.svg)
 
 # TheSingularityWorkshop.MyVR
 
@@ -64,6 +64,15 @@ Keep Android, OpenXR, Vulkan, and device-specific types behind MyVR-owned adapte
 ## Guiding principle
 
 > **MyVR is a window into an Experience, not the Experience itself.**
+
+## Pages preview
+
+The [MyVR Arrival Bay](site/index.html) is a silent, five-beat browser orientation followed by an evidence console. It introduces MyVR's host boundary and links to the canonical upstream implementation gates. It is an authored browser preview—not a headset session, live Renderer/Visualize output, or an executable Experience.
+
+- [Pages experience contract and evidence limits](docs/PAGES_EXPERIENCE.md)
+- [Pages preview validation workflow](.github/workflows/pages-preview.yml)
+
+The workflow validates and uploads a review artifact only. It does **not** deploy GitHub Pages. StoryBuilder retains authority over the canonical destination ID and route.
 
 ## Theory and implementation status
 
