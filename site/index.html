@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#070b18">
+  <meta name="description" content="Enter MyVR: the immersive host for the Workshop's shared Experiences.">
+  <title>MyVR — The Arrival Bay</title>
+  <style>
+    :root{color-scheme:dark;--ink:#edf4ff;--muted:#9cabc7;--cyan:#79e5f4;--violet:#a99aff;--gold:#f3d59b;--line:#263752;--panel:rgba(11,19,39,.78)}
+    *{box-sizing:border-box}
+    html{min-height:100%;background:#070b18}
+    body{margin:0;min-height:100vh;color:var(--ink);font:16px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;background:radial-gradient(ellipse at 50% 12%,#18294c 0,#0b1428 38%,#070b18 78%);overflow-x:hidden}
+    a{color:var(--cyan);text-underline-offset:4px}
+    button{font:inherit;color:inherit}
+    .shell{width:min(1180px,calc(100% - 40px));margin:auto}
+    .topbar{display:flex;justify-content:space-between;align-items:center;padding:24px 0;border-bottom:1px solid rgba(121,229,244,.16);gap:18px}
+    .mark{display:flex;align-items:center;gap:12px;letter-spacing:.16em;text-transform:uppercase;font-size:.76rem;color:#c6d4ed}
+    .mark-dot{width:9px;height:9px;border-radius:50%;background:var(--cyan);box-shadow:0 0 18px var(--cyan)}
+    .topbar a{font-size:.86rem;text-decoration:none;color:#c4d3ec}
+    .eyebrow{font-size:.72rem;letter-spacing:.24em;text-transform:uppercase;color:var(--cyan);font-weight:700}
+    main{padding:clamp(32px,6vw,76px) 0 52px}
+    .intro{display:grid;grid-template-columns:1.05fr .95fr;align-items:center;gap:clamp(28px,6vw,84px);min-height:520px}
+    h1{font-size:clamp(3rem,7vw,6.5rem);line-height:.94;letter-spacing:-.065em;margin:18px 0 24px;font-weight:650}
+    h1 span{display:block;color:transparent;background:linear-gradient(100deg,#f0f7ff 4%,#8feafa 48%,#b7a8ff 95%);background-clip:text}
+    .lede{max-width:590px;color:#b6c4dc;font-size:clamp(1.05rem,1.8vw,1.25rem)}
+    .actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:30px}
+    .btn{border:1px solid rgba(121,229,244,.5);background:linear-gradient(120deg,rgba(44,111,139,.28),rgba(88,74,155,.24));border-radius:999px;padding:11px 20px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;min-height:46px;transition:transform .2s,border-color .2s,background .2s}
+    .btn:hover{transform:translateY(-2px);border-color:var(--cyan);background:rgba(47,100,133,.4)}
+    .btn.secondary{border-color:#46536c;background:rgba(15,25,46,.65);color:#d1dced}
+    .btn:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
+    .bay{position:relative;min-height:420px;display:grid;place-items:center;isolation:isolate}
+    .bay:before,.bay:after{content:"";position:absolute;border:1px solid rgba(121,229,244,.2);border-radius:50%;width:min(92%,420px);aspect-ratio:1;transform:rotate(-18deg);box-shadow:0 0 50px rgba(74,178,212,.07),inset 0 0 40px rgba(121,229,244,.035)}
+    .bay:after{width:min(72%,320px);border-color:rgba(169,154,255,.25);transform:rotate(56deg) scaleY(.58)}
+    .orbit{position:absolute;width:min(98%,450px);aspect-ratio:1;border:1px dashed rgba(169,154,255,.24);border-radius:50%;animation:orbit 34s linear infinite}
+    .orbit:before,.orbit:after{content:"";position:absolute;width:8px;height:8px;border-radius:50%;background:var(--cyan);box-shadow:0 0 18px var(--cyan);top:12%;left:19%}
+    .orbit:after{width:5px;height:5px;background:var(--gold);box-shadow:0 0 14px var(--gold);top:78%;left:84%}
+    .moniker{z-index:2;width:min(70%,300px);filter:drop-shadow(0 0 30px rgba(104,220,246,.25));animation:float 7s ease-in-out infinite}
+    .bay-label{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);white-space:nowrap;color:#8294b4;font-size:.68rem;letter-spacing:.2em;text-transform:uppercase}
+    .cinema{border:1px solid rgba(121,229,244,.22);border-radius:26px;background:linear-gradient(145deg,rgba(15,29,55,.88),rgba(9,15,31,.88));box-shadow:0 24px 90px rgba(0,0,0,.28);padding:clamp(22px,4vw,42px);margin-top:20px}
+    .cinema-head{display:flex;justify-content:space-between;gap:18px;align-items:center}
+    .counter{font-variant-numeric:tabular-nums;color:#9cabc7;font-size:.8rem}
+    .track{height:3px;background:#24334e;border-radius:4px;overflow:hidden;margin:22px 0 30px}
+    .track span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--violet));transition:width .45s}
+    .beat{min-height:170px;display:flex;flex-direction:column;justify-content:center}
+    .beat h2{font-size:clamp(2rem,4vw,3.2rem);line-height:1.05;letter-spacing:-.04em;margin:10px 0}
+    .beat p{color:#b5c4dc;max-width:760px;font-size:1.08rem;margin:4px 0}
+    .cinema-controls{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-top:20px}
+    .control-group{display:flex;gap:9px;flex-wrap:wrap}
+    .console{display:none;margin-top:38px;animation:reveal .7s ease both}
+    .console.visible{display:block}
+    .console-title{display:flex;align-items:end;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:20px}
+    .console-title h2{font-size:clamp(2rem,4vw,3.5rem);letter-spacing:-.05em;margin:8px 0 0}
+    .statusline{color:var(--gold);font-size:.78rem;letter-spacing:.12em;text-transform:uppercase}
+    .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+    .tile{border:1px solid var(--line);border-radius:18px;padding:20px;background:var(--panel);min-height:220px}
+    .tile .number{color:var(--cyan);font-size:.72rem;letter-spacing:.16em}
+    .tile h3{font-size:1.15rem;margin:14px 0 8px}
+    .tile p{color:#aebdd5;font-size:.91rem;margin:0 0 16px}
+    .tag{display:inline-block;border:1px solid #56617a;border-radius:99px;padding:3px 9px;font-size:.68rem;color:#cbd5e8;text-transform:uppercase;letter-spacing:.08em}
+    .proof{margin-top:26px;border-top:1px solid var(--line);padding-top:22px;display:grid;grid-template-columns:1fr 1fr;gap:22px}
+    .proof h3{font-size:1rem;margin:0 0 10px}
+    .proof ul{margin:0;padding-left:18px;color:#b4c2d9}
+    .proof li{margin:7px 0}
+    .foot{border-top:1px solid rgba(121,229,244,.16);padding:22px 0 36px;color:#8393af;font-size:.8rem;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+    .disclaimer{border-left:2px solid var(--gold);padding:10px 14px;color:#b9c5d9;background:rgba(243,213,155,.05);margin-top:22px;font-size:.88rem}
+    @keyframes orbit{to{transform:rotate(342deg)}}
+    @keyframes float{0%,100%{transform:translateY(-7px) scale(1)}50%{transform:translateY(7px) scale(1.025)}}
+    @keyframes reveal{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+    @media(max-width:850px){.intro{grid-template-columns:1fr;min-height:0}.bay{min-height:320px;grid-row:1}.intro-copy{grid-row:2}.grid{grid-template-columns:repeat(2,1fr)}}
+    @media(max-width:540px){.shell{width:min(100% - 28px,1180px)}.topbar{padding:17px 0}.topbar a{display:none}.bay{min-height:270px}.grid,.proof{grid-template-columns:1fr}.tile{min-height:0}.cinema-controls{align-items:stretch}.control-group{width:100%}.control-group .btn{flex:1}}
+    @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="mark"><span class="mark-dot" aria-hidden="true"></span> The Singularity Workshop <span aria-hidden="true">/</span> MyVR</div>
+      <a href="https://github.com/TrentBest/TheSingularityWorkshop.MyVR">Source repository ↗</a>
+    </header>
+    <main>
+      <section class="intro" aria-labelledby="main-title">
+        <div class="intro-copy">
+          <div class="eyebrow">Immersive host · Arrival bay</div>
+          <h1 id="main-title">One world.<span>Another way in.</span></h1>
+          <p class="lede">MyVR is the Workshop's VR-device host. It gives a shared Experience a spatial, device-native manifestation—without taking ownership of the Experience, its composition, or its story.</p>
+          <div class="actions">
+            <button class="btn" id="begin">Enter the arrival sequence</button>
+            <a class="btn secondary" href="https://github.com/TrentBest/TheSingularityWorkshop.MyVR/issues/42">Inspect the engineering gate ↗</a>
+          </div>
+        </div>
+        <div class="bay" aria-label="Illustrative animated Workshop Moniker artwork">
+          <div class="orbit" aria-hidden="true"></div>
+          <img class="moniker" src="https://raw.githubusercontent.com/TrentBest/TheSingularityWorkshop.Renderer/development/docs/assets/moniker.svg" alt="The Workshop's animated Moniker artwork">
+          <div class="bay-label">Experience 0 · Workshop Moniker</div>
+        </div>
+      </section>
+
+      <section class="cinema" id="cinema" aria-label="MyVR arrival sequence">
+        <div class="cinema-head">
+          <div class="eyebrow">Arrival sequence · Silent by design</div>
+          <div class="counter" id="counter" aria-live="polite">Ready when you are</div>
+        </div>
+        <div class="track" aria-hidden="true"><span id="progress"></span></div>
+        <div class="beat" id="beat" aria-live="polite" aria-atomic="true">
+          <div class="eyebrow">01 · Threshold</div>
+          <h2>A world is more than its window.</h2>
+          <p>Experiences carry their identity and meaning across hosts. MyVR is the door that makes one of those Experiences spatial.</p>
+        </div>
+        <div class="cinema-controls">
+          <span class="counter">Use ← / → to step through · Esc to skip</span>
+          <div class="control-group">
+            <button class="btn secondary" id="replay">Replay</button>
+            <button class="btn secondary" id="previous">Back</button>
+            <button class="btn" id="next">Continue</button>
+            <button class="btn secondary" id="skip">Skip to the console</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="console" id="console" aria-labelledby="console-title">
+        <div class="console-title">
+          <div><div class="eyebrow">The architecture, in view</div><h2 id="console-title">The arrival console</h2></div>
+          <div class="statusline">Source-grounded · Preview, not live headset telemetry</div>
+        </div>
+        <div class="grid">
+          <article class="tile"><div class="number">01 / IDENTITY</div><h3>Experiences</h3><p>Owns the canonical Experience definition and immutable published identity. MyVR consumes that identity; it does not mint one.</p><span class="tag">Upstream contract gate</span></article>
+          <article class="tile"><div class="number">02 / COMPOSITION</div><h3>FSM_COS</h3><p>Resolves dependencies, validates composition, and assembles the runtime into a RuntimeAssembly.</p><span class="tag">Assembly authority</span></article>
+          <article class="tile"><div class="number">03 / EXECUTION</div><h3>FSM_Execution</h3><p>Owns shared execution lifecycle and orchestration. The typed RuntimeAssembly handoff is still an upstream implementation gate.</p><span class="tag">Integration pending</span></article>
+          <article class="tile"><div class="number">04 / PRESENTATION</div><h3>MyVR</h3><p>Owns the OpenXR device boundary, frame scheduling, tracking, input, Vulkan presentation, and the visitor's spatial view.</p><span class="tag">Host responsibility</span></article>
+        </div>
+        <div class="proof">
+          <div><h3>What the current evidence says</h3><ul>
+            <li>Development revision <code>7807a33</code>: architecture and implementation notes; current baseline is docs-only.</li>
+            <li>Draft reader projection PR #39: MyVR CI and Quest Android build/package checks passed at its exact head.</li>
+            <li>Development Sith Policy run #97 passed at the current development revision.</li>
+            <li>Physical Quest rendering and OpenXR frame submission are not verified.</li>
+          </ul></div>
+          <div><h3>Open engineering gates</h3><ul>
+            <li><a href="https://github.com/TrentBest/TheSingularityWorkshop.Experiences/issues/74">Experiences #74</a> — canonical published identity.</li>
+            <li><a href="https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/issues/23">FSM_Execution #23</a> — typed RuntimeAssembly execution contract.</li>
+            <li><a href="https://github.com/TrentBest/TheSingularityWorkshop.MyVR/pull/38">MyVR PR #38</a> — Android/OpenXR session bootstrap.</li>
+            <li><a href="https://github.com/TrentBest/TheSingularityWorkshop.MyVR/pull/39">MyVR PR #39</a> — bounded reader projection.</li>
+          </ul></div>
+        </div>
+        <div class="disclaimer">This browser experience is an authored orientation and evidence console. The orbiting Moniker is an external SVG asset; the architecture panels are explanatory content. This page does not connect to a headset, run FSM_COS/FSM_Execution, submit OpenXR frames, or render through the live Renderer/Visualize Vulkan path.</div>
+        <div class="actions"><a class="btn" href="https://github.com/TrentBest/TheSingularityWorkshop.MyVR">Explore MyVR source ↗</a><a class="btn secondary" href="https://github.com/TrentBest/StoryBuilder/issues/21">Return to the Workshop story ↗</a></div>
+      </section>
+    </main>
+    <footer class="foot"><span>MYVR · IMMERSIVE HOST · WORKSHOP UNIVERSE</span><span>Every claim has an owner. Every proof has a revision.</span></footer>
+  </div>
+  <script>
+    (() => {
+      const beats = [
+        {label:"01 · Threshold",title:"A world is more than its window.",body:"Experiences carry their identity and meaning across hosts. MyVR is the door that makes one of those Experiences spatial."},
+        {label:"02 · Identity",title:"First, the Moniker.",body:"Experience 0 — the Workshop Moniker — is the intended first arrival. Its canonical identity and authored artifact must come from Experiences, not from a logo file or a guessed identifier."},
+        {label:"03 · Composition",title:"Composition is not execution.",body:"FSM_COS resolves and composes the Experience. It returns a RuntimeAssembly; the host receives it and supplies the capabilities of its environment."},
+        {label:"04 · Presentation",title:"The headset owns the moment.",body:"FSM_Execution owns shared work orchestration. MyVR owns the latency-critical OpenXR frame loop, stereo presentation, tracking, and immediate device interaction."},
+        {label:"05 · Invitation",title:"Then, enter the Workshop.",body:"The Moniker is the threshold. The distinct Workshop Experience is the destination. This preview shows the architecture and evidence honestly while the immersive pipeline is built."}
+      ];
+      const beat = document.getElementById("beat");
+      const counter = document.getElementById("counter");
+      const progress = document.getElementById("progress");
+      const consolePanel = document.getElementById("console");
+      const cinema = document.getElementById("cinema");
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      let index = 0, timer = null, running = false;
+      const render = () => {
+        const item = beats[index];
+        beat.innerHTML = '<div class="eyebrow"></div><h2></h2><p></p>';
+        beat.querySelector(".eyebrow").textContent = item.label;
+        beat.querySelector("h2").textContent = item.title;
+        beat.querySelector("p").textContent = item.body;
+        counter.textContent = (index + 1) + " / " + beats.length;
+        progress.style.width = ((index + 1) / beats.length * 100) + "%";
+      };
+      const stop = () => { if (timer) clearTimeout(timer); timer = null; running = false; };
+      const reveal = () => { stop(); consolePanel.classList.add("visible"); consolePanel.scrollIntoView({behavior:reduced?"auto":"smooth",block:"start"}); };
+      const advance = () => { if (index < beats.length - 1) { index++; render(); if (running) schedule(); } else reveal(); };
+      const schedule = () => { stop(); running = true; timer = setTimeout(() => { if (index < beats.length - 1) { index++; render(); schedule(); } else reveal(); }, 5200); };
+      document.getElementById("begin").addEventListener("click", () => { consolePanel.classList.remove("visible"); index = 0; render(); cinema.scrollIntoView({behavior:reduced?"auto":"smooth",block:"center"}); if (!reduced) schedule(); });
+      document.getElementById("next").addEventListener("click", () => { stop(); advance(); });
+      document.getElementById("previous").addEventListener("click", () => { stop(); index = Math.max(0,index-1); render(); });
+      document.getElementById("skip").addEventListener("click", reveal);
+      document.getElementById("replay").addEventListener("click", () => { stop(); index = 0; consolePanel.classList.remove("visible"); render(); if (!reduced) schedule(); });
+      document.addEventListener("keydown", event => {
+        if (event.altKey || event.ctrlKey || event.metaKey) return;
+        if (event.key === "Escape" && !consolePanel.classList.contains("visible")) reveal();
+        if (event.key === "ArrowRight" && !consolePanel.classList.contains("visible")) { stop(); advance(); }
+        if (event.key === "ArrowLeft" && !consolePanel.classList.contains("visible")) { stop(); index = Math.max(0,index-1); render(); }
+      });
+      render();
+      if (reduced) counter.textContent = "Reduced motion · Manual sequence";
+    })();
+  </script>
+</body>
+</html>
