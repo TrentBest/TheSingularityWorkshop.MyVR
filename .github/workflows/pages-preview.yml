@@ -32,6 +32,7 @@ jobs:
           test -s docs/PAGES_EXPERIENCE.md
           python3 - <<'PY'
           from pathlib import Path
+          import re
           html = Path("site/index.html").read_text(encoding="utf-8")
           required = [
               "<!doctype html>", 'lang="en"', 'id="begin"', 'id="skip"',
@@ -44,8 +45,13 @@ jobs:
               raise SystemExit("Missing required Pages experience elements: " + ", ".join(missing))
           if "<audio" in html.lower() or "autoplay" in html.lower():
               raise SystemExit("The preview must not autoplay audio.")
+          scripts = re.findall(r"<script>(.*?)</script>", html, flags=re.DOTALL)
+          if len(scripts) != 1:
+              raise SystemExit(f"Expected one inline application script; found {len(scripts)}.")
+          Path("/tmp/myvr-pages-preview.js").write_text(scripts[0], encoding="utf-8")
           print("MyVR Pages preview contract checks passed.")
           PY
+          node --check /tmp/myvr-pages-preview.js
 
       - name: Upload review artifact
         uses: actions/upload-artifact@v4
