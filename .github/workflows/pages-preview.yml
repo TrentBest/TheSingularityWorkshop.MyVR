@@ -1,0 +1,56 @@
+name: MyVR Pages Preview
+
+on:
+  push:
+    branches: [development]
+    paths:
+      - 'site/**'
+      - 'docs/PAGES_EXPERIENCE.md'
+      - '.github/workflows/pages-preview.yml'
+  pull_request:
+    paths:
+      - 'site/**'
+      - 'docs/PAGES_EXPERIENCE.md'
+      - '.github/workflows/pages-preview.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Validate MyVR Pages artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s site/index.html
+          test -s docs/PAGES_EXPERIENCE.md
+          python3 - <<'PY'
+          from pathlib import Path
+          html = Path("site/index.html").read_text(encoding="utf-8")
+          required = [
+              "<!doctype html>", 'lang="en"', 'id="begin"', 'id="skip"',
+              'id="replay"', 'id="previous"', 'id="next"', 'id="console"',
+              "prefers-reduced-motion", "OpenXR", "FSM_COS", "FSM_Execution",
+              "This browser experience is an authored orientation",
+          ]
+          missing = [token for token in required if token not in html]
+          if missing:
+              raise SystemExit("Missing required Pages experience elements: " + ", ".join(missing))
+          if "<audio" in html.lower() or "autoplay" in html.lower():
+              raise SystemExit("The preview must not autoplay audio.")
+          print("MyVR Pages preview contract checks passed.")
+          PY
+
+      - name: Upload review artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: myvr-pages-preview
+          path: site/
+          if-no-files-found: error
+          retention-days: 14
