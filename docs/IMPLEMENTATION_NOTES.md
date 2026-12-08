@@ -115,11 +115,13 @@ The identity/artifact contract is tracked by [Experiences #74](https://github.co
 
 ## Exact-development verification
 
-At development revision [`5eba534`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/5eba53478e0a847a6b03d2ba445d483818b05f2f):
+At portable stereo-selection revision [`7481a64`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/7481a64bee4c612bfcca7e246b0bbc4d809cb5dc):
 
-- [MyVR CI #255](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47968913840) passed.
-- [Quest 2 Android Host #203](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47968914026) passed ARM64 APK build/package and OpenXR loader/manifest checks.
-- [Sith Policy #135](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47968913835) completed successfully; this is not evidence that the branch inventory meets the exact-two-branches policy.
+- [MyVR CI #47987343877](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47987343877) passed.
+- [Quest 2 Android Host #47987343841](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47987343841) passed ARM64 APK build/package and OpenXR loader/manifest checks.
+- [Sith Policy #47987343830](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47987343830) completed successfully, but the live branch inventory remains 16 rather than the required exact pair.
+
+The current documentation-only `development` head [`f085087`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/f08508745d0f1baccf7641ea898becad29173cf5) also passed [MyVR CI #47987794371](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47987794371), [Quest 2 Android Host #47987794292](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47987794292), and [Sith Policy #47987794317](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47987794317). These runs prove software build/test/package gates only; they do not prove physical Quest compatibility or visible presentation.
 - These results prove build/test/package gates only. They do not prove runtime execution on a physical Quest, projection presentation, or visible Moniker rendering.
 
 The current Pages preview is a separate browser artifact and has not been deployed. It is not a live feed of OpenXR telemetry or rendered headset output.
