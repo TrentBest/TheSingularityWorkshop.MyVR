@@ -38,7 +38,13 @@ The current activity displays a diagnostic `TextView` that reports bootstrap sta
 
 ## Core lifecycle bridge status
 
-The portable `DeviceSessionLifecycleBridge` is deterministic and tested, but the current Android activity does not consume it. The activity currently maintains its own Android/OpenXR state flags. Until the host uses one authoritative lifecycle model (or a deliberately specified adapter between the two), the portable bridge must not be described as the live Android host lifecycle source of truth.
+The Android activity now creates a `DeviceRuntimeSession` after OpenXR session creation and connects `DeviceSessionLifecycleBridge` to the real host event path:
+
+- Android `OnResume` / `OnPause` map to `HostResumed` / `HostPaused`.
+- OpenXR READY / successful `xrBeginSession` / STOPPING map to `RuntimeReady` / `RuntimeRunning` / `RuntimeStopping`.
+- Instance loss, session loss, EXITING, and ordered teardown map to `RuntimeLost`.
+
+The device runtime session is independent of Experience identity; canonical Experience resolution can therefore occur later without blocking host lifecycle tracking. The activity retains OpenXR-specific state observations and a native running flag only to guard SDK calls. The portable lifecycle state is no longer an unused test-only model.
 
 ## CI evidence
 

@@ -30,7 +30,7 @@ Present on `development`:
 - [x] Immutable Experience identity value contract, separate from MyVR session identity.
 - [x] Explicit host-independent session lifecycle and invalid-transition rejection.
 - [x] Device capability snapshot and runtime-adapter seam.
-- [x] Tested portable DeviceSessionLifecycleBridge.
+- [x] Tested DeviceSessionLifecycleBridge wired to Android/OpenXR lifecycle events through a DeviceRuntimeSession independent of Experience selection.
 - [x] Separate .NET 10 Android ARM64 Quest host candidate.
 - [x] Khronos Android OpenXR loader initialization, HMD system selection, runtime-selected Vulkan device, and OpenXR session creation.
 - [x] Android/OpenXR lifecycle event pump, READY/resume gating, STOPPING handling, and ordered teardown.
@@ -38,7 +38,7 @@ Present on `development`:
 
 Still required in this phase:
 
-- [ ] Make the Android activity consume the portable lifecycle contract rather than maintaining a parallel lifecycle state model.
+- [x] Connect Android resume/pause and OpenXR READY/running/STOPPING/loss events to the portable lifecycle contract; keep native OpenXR state only for native API precondition checks.
 - [ ] Add production device capability reporting and runtime-loss/reconnect integration coverage.
 - [ ] Verify the Android host against the actual target runtime before calling the bootstrap physically compatible.
 

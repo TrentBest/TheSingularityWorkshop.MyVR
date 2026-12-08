@@ -146,7 +146,7 @@ public sealed class DeviceSessionLifecycleBridgeTests
     [Fact]
     public void Host_pause_before_connection_is_harmless()
     {
-        var session = new MyVrSession(CreateExperience());
+        var session = new DeviceRuntimeSession();
         var bridge = new DeviceSessionLifecycleBridge(session);
 
         bridge.HostPaused();

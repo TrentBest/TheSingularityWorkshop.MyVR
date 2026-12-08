@@ -26,9 +26,11 @@ The Android activity:
 
 The current activity still displays a diagnostic Android `TextView`. This is a loader/device/session bootstrap, not the first visible Workshop Experience.
 
-### Explicit host/core gap
+### Host lifecycle integration
 
-`DeviceSessionLifecycleBridge` is covered by portable tests, but `MainActivity` currently maintains its own Activity/OpenXR lifecycle flags and does not consume that bridge. The bridge is therefore a tested portable model, not yet the Android host's source of truth. Reconcile this before expanding lifecycle behavior so the host does not maintain two competing state machines.
+`DeviceSessionLifecycleBridge` now consumes a separate `DeviceRuntimeSession`, which can exist before an Experience is selected. `MainActivity` creates that device session after OpenXR session creation and forwards Android resume/pause, OpenXR READY/running/STOPPING, and terminal-loss signals into the portable bridge. The bridge state is exercised by deterministic tests and is now connected to the actual host event path.
+
+The activity still records OpenXR's last native session state and whether `xrBeginSession` succeeded. Those values guard OpenXR-specific API calls; they are not a second portable lifecycle model.
 
 The current core identity type validates supplied values; it does not resolve or authenticate a canonical published Experience artifact. The Android host does not yet resolve Experience 0 or select it at startup.
 

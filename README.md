@@ -47,7 +47,7 @@ The current `development` branch now contains:
 - Android/OpenXR loader initialization, HMD system selection, runtime-negotiated Vulkan device/session creation, event processing, READY/resume gating, and ordered teardown.
 - Separate CI workflows for core build/tests and Android host APK build/package verification.
 
-This is a **session-bootstrap milestone**, not a rendered VR Experience. The Android activity still presents diagnostic status text. There is no stereo swapchain, OpenXR frame loop, projection-layer submission, Vulkan scene renderer, live tracking/input, canonical Experience resolver, or Moniker → Workshop transition. The tested `DeviceSessionLifecycleBridge` is not yet wired as the Android activity's source of truth; that reconciliation is an explicit next task.
+This is a **session-bootstrap milestone**, not a rendered VR Experience. The Android activity still presents diagnostic status text. There is no stereo swapchain, OpenXR frame loop, projection-layer submission, Vulkan scene renderer, live tracking/input, canonical Experience resolver, or Moniker → Workshop transition. The portable `DeviceSessionLifecycleBridge` is now wired to Android resume/pause and OpenXR READY/running/stopping/loss events. Its `DeviceRuntimeSession` is independent of Experience identity, so device lifecycle can begin before the canonical Experience resolver exists. The host still records OpenXR-specific state for native API precondition checks.
 
 See [the Quest 2 host implementation record](docs/QUEST2_ANDROID_HOST.md) for the precise implemented surface and remaining gates.
 
