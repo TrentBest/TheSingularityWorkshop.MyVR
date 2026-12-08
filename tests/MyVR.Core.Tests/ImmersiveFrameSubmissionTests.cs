@@ -5,11 +5,15 @@ namespace MyVR.Core.Tests;
 
 public sealed class ImmersiveFrameSubmissionTests
 {
-    [Fact]
-    public void Frame_requires_a_positive_predicted_display_time()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-123456789)]
+    [InlineData(123456789)]
+    public void Frame_preserves_runtime_timestamp_without_assuming_epoch_origin(long timestamp)
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => new ImmersiveFrameSubmission(0, true));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new ImmersiveFrameSubmission(-1, false));
+        var frame = new ImmersiveFrameSubmission(timestamp, shouldRender: false);
+
+        Assert.Equal(timestamp, frame.PredictedDisplayTime);
     }
 
     [Fact]

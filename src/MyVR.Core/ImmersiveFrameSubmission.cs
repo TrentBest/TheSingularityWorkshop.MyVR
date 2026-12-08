@@ -23,13 +23,8 @@ public sealed class ImmersiveFrameSubmission
 
     public ImmersiveFrameSubmission(long predictedDisplayTime, bool shouldRender)
     {
-        if (predictedDisplayTime <= 0)
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(predictedDisplayTime),
-                "Predicted display time must be a positive runtime timestamp.");
-        }
-
+        // OpenXR time has an implementation-defined epoch. Zero and negative
+        // timestamps are valid; MyVR preserves the runtime value unchanged.
         PredictedDisplayTime = predictedDisplayTime;
         ShouldRender = shouldRender;
     }

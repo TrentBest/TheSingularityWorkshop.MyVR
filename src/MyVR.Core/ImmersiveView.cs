@@ -28,11 +28,13 @@ public readonly record struct ImmersiveView
             throw new ArgumentOutOfRangeException(nameof(position), "Eye position components must be finite.");
         }
 
+        var orientationLengthSquared = orientation.LengthSquared();
         if (!float.IsFinite(orientation.X) ||
             !float.IsFinite(orientation.Y) ||
             !float.IsFinite(orientation.Z) ||
             !float.IsFinite(orientation.W) ||
-            orientation.LengthSquared() < 1e-8f)
+            !float.IsFinite(orientationLengthSquared) ||
+            orientationLengthSquared < 1e-8f)
         {
             throw new ArgumentOutOfRangeException(nameof(orientation), "Eye orientation must be finite and non-zero.");
         }
