@@ -109,11 +109,11 @@ The identity/artifact contract is tracked by [Experiences #74](https://github.co
 
 ## Exact-development verification
 
-At development revision [`a9d1490`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/a9d1490987c853300df2b74a16c4b6dc16ce2af1):
+At development revision [`5eba534`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/5eba53478e0a847a6b03d2ba445d483818b05f2f):
 
-- [MyVR CI #247](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47959955552) passed.
-- [Quest 2 Android Host #195](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47959955604) passed signed ARM64 APK build/package and loader/manifest checks.
-- [Sith Policy #127](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47959955581) completed successfully; this is not evidence that the branch inventory meets the exact-two-branches policy.
-- These results prove build/test/package gates only. They do not prove runtime frame submission on a physical Quest, projection presentation, or visible Moniker rendering.
+- [MyVR CI #255](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47968913840) passed.
+- [Quest 2 Android Host #203](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47968914026) passed ARM64 APK build/package and OpenXR loader/manifest checks.
+- [Sith Policy #135](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47968913835) completed successfully; this is not evidence that the branch inventory meets the exact-two-branches policy.
+- These results prove build/test/package gates only. They do not prove runtime execution on a physical Quest, projection presentation, or visible Moniker rendering.
 
 The current Pages preview is a separate browser artifact and has not been deployed. It is not a live feed of OpenXR telemetry or rendered headset output.
