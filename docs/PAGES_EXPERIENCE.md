@@ -28,11 +28,11 @@ The page is an **arrival bay / evidence console**, not a simulated headset. It u
 
 ## Source and validation evidence
 
-- Current source-integrated revision: [`a9d1490`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/a9d1490987c853300df2b74a16c4b6dc16ce2af1).
-- [MyVR CI #247](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47959955552) and [Quest 2 Android Host #195](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47959955604) passed at that exact development SHA.
-- These workflows validate core tests/build and Android ARM64 build/package/manifest/loader checks. They do not run the APK on a headset or prove projection presentation.
-- [MyVR Pages Preview #47953078552](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47953078552) passed static artifact validation at the prior revision containing the same site source. The Pages artifact has not been deployed.
-- The Sith Policy workflow at the current SHA completed, but branch inventory compliance remains a separate governance gate.
+- Current source-integrated revision: [`5eba534`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/5eba53478e0a847a6b03d2ba445d483818b05f2f).
+- [MyVR CI #255](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47968913840) and [Quest 2 Android Host #203](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47968914026) passed at that exact development SHA.
+- The Android workflow validated .NET/Android restore and build, ARM64 APK packaging, the immersive manifest, and packaged OpenXR loader. It did not run the APK on a headset or prove projection presentation.
+- [MyVR Pages Preview #5](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47968844630) passed static artifact validation for the same authored site source. The Pages artifact has not been deployed.
+- [Sith Policy #135](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47968913835) completed successfully; branch inventory compliance remains a separate governance gate.
 
 ## Explicit non-claims
 
