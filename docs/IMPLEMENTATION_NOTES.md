@@ -7,7 +7,7 @@ These notes separate intended architecture from source-proven behavior. A diagra
 The current `development` source contains:
 
 - `src/MyVR.Core` targeting .NET 8 with immutable Experience identity values, separate MyVR session identity, a portable immersive-session state machine, device-capability snapshots, a runtime-adapter seam, stereo eye pose/FOV values, and a per-frame image-lifecycle guard.
-- `tests/MyVR.Core.Tests` with deterministic coverage for identity validation, capability behavior, lifecycle transitions, stereo pose/FOV validation, frame sequencing, and swapchain-image ownership ordering.
+- `tests/MyVR.Core.Tests` with deterministic coverage for identity validation, capability behavior, lifecycle transitions, stereo pose/FOV validation, runtime-reported swapchain descriptor selection, frame sequencing, and swapchain-image ownership ordering.
 - `src/MyVR.Quest2.Android`, a separate .NET 10 Android ARM64 application. Android/OpenXR/Vulkan types remain outside the portable core.
 - Separate core CI and Android host workflows. The Android workflow builds/publishes a signed ARM64 APK and verifies the manifest and packaged Khronos OpenXR loader.
 
@@ -33,6 +33,12 @@ This is now a real OpenXR session/frame/view-tracking milestone, not merely a lo
 `DeviceSessionLifecycleBridge` consumes a separate `DeviceRuntimeSession`, which exists independently of Experience selection. Android resume/pause and OpenXR READY/running/STOPPING/loss signals are forwarded into the portable bridge. The portable lifecycle state is exercised by deterministic tests and connected to the actual host event path.
 
 The activity retains native OpenXR session state and a running flag only for native API precondition checks. This is not a second portable lifecycle model.
+
+## Runtime view-configuration and swapchain-selection contract
+
+The portable core now models each runtime-reported primary-stereo view configuration with validated recommended/maximum image dimensions and sample counts. `ImmersiveSwapchainSelection.SelectPrimaryStereo` selects one common two-layer configuration, clamps dimensions to limits supported by both eyes, chooses a caller-preferred format only when the runtime reports it, and uses a common recommended sample count. Format identifiers remain opaque host/runtime tokens; no OpenXR or Vulkan enum enters MyVR.Core.
+
+This is a deterministic selection contract only. The Android host does not yet enumerate native view-configuration descriptors or swapchain formats, feed those values into the selector, create the selected swapchain, or acquire images. Do not describe the contract as native swapchain integration.
 
 ## Stereo frame contract
 
