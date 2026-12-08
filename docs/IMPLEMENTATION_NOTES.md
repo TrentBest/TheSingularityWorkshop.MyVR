@@ -4,13 +4,12 @@ These notes separate intended architecture from source-proven behavior. A diagra
 
 ## Source-integrated baseline
 
-The first implementation slice is now present on `development`:
+The current `development` source contains:
 
-- `src/MyVR.Core` targets .NET 8 and contains immutable Experience identity values, a distinct MyVR session identity, a portable immersive-session state machine, device-capability snapshots, and a runtime-adapter capability seam.
-- `tests/MyVR.Core.Tests` exercises identity validation, capability behavior, lifecycle transitions, suspend/resume, disconnect/reconnect, and the portable lifecycle bridge.
-- `src/MyVR.Quest2.Android` is a separate .NET 10 Android ARM64 application. Android/OpenXR/Vulkan types remain outside the portable core.
-- `.github/workflows/ci.yml` builds and tests the portable core.
-- `.github/workflows/quest2-android.yml` builds the Android host, publishes a signed ARM64 APK, checks that the Khronos OpenXR loader is packaged, and uploads the APK artifact.
+- `src/MyVR.Core` targeting .NET 8 with immutable Experience identity values, separate MyVR session identity, a portable immersive-session state machine, device-capability snapshots, a runtime-adapter seam, stereo eye pose/FOV values, and a per-frame image-lifecycle guard.
+- `tests/MyVR.Core.Tests` with deterministic coverage for identity validation, capability behavior, lifecycle transitions, stereo pose/FOV validation, frame sequencing, and swapchain-image ownership ordering.
+- `src/MyVR.Quest2.Android`, a separate .NET 10 Android ARM64 application. Android/OpenXR/Vulkan types remain outside the portable core.
+- Separate core CI and Android host workflows. The Android workflow builds/publishes a signed ARM64 APK and verifies the manifest and packaged Khronos OpenXR loader.
 
 ### What the Android host currently does
 
@@ -20,32 +19,36 @@ The Android activity:
 2. Enumerates extensions and requires Android instance creation and Vulkan enable2.
 3. Creates an OpenXR instance and selects the HMD system.
 4. Queries the runtime's Vulkan API requirements.
-5. Uses the OpenXR Vulkan enable2 path to obtain the runtime-selected physical device and create the Vulkan device/graphics queue.
-6. Creates an OpenXR session with the negotiated Vulkan graphics binding.
-7. Pumps OpenXR session events, gates `xrBeginSession` on both READY and Android resume, handles STOPPING and terminal session events, and performs ordered teardown.
+5. Uses OpenXR Vulkan enable2 to obtain the runtime-selected physical device and create the Vulkan device/graphics queue.
+6. Creates an OpenXR session using the negotiated Vulkan graphics binding and creates a LOCAL reference space.
+7. Processes OpenXR session events on a dedicated Android `HandlerThread`, gates `xrBeginSession` on both READY and Android resume, handles STOPPING and terminal events, and performs ordered teardown.
+8. Runs `xrWaitFrame` → `xrBeginFrame` → `xrEndFrame` while the session is running. The runtime's predicted display time is preserved, and the event pump schedules its next iteration after each runtime-paced frame.
+9. On renderable frames, calls `xrLocateViews` for `PRIMARY_STEREO`, validates two views and valid position/orientation flags, and transfers both eye poses plus asymmetric FOV angles into the portable core contract.
+10. Uses `ImmersiveFrameSubmission` to validate the stereo view order and the future per-eye image lifecycle. Since no swapchain exists yet, it submits an empty OpenXR frame with zero layers; it does not render scene content.
 
-The current activity still displays a diagnostic Android `TextView`. This is a loader/device/session bootstrap, not the first visible Workshop Experience.
+This is now a real OpenXR session/frame/view-tracking milestone, not merely a loader/session bootstrap. It is still not a visible immersive Experience: the Android activity shows diagnostic status text.
 
 ### Host lifecycle integration
 
-`DeviceSessionLifecycleBridge` now consumes a separate `DeviceRuntimeSession`, which can exist before an Experience is selected. `MainActivity` creates that device session after OpenXR session creation and forwards Android resume/pause, OpenXR READY/running/STOPPING, and terminal-loss signals into the portable bridge. The bridge state is exercised by deterministic tests and is now connected to the actual host event path.
+`DeviceSessionLifecycleBridge` consumes a separate `DeviceRuntimeSession`, which exists independently of Experience selection. Android resume/pause and OpenXR READY/running/STOPPING/loss signals are forwarded into the portable bridge. The portable lifecycle state is exercised by deterministic tests and connected to the actual host event path.
 
-The activity still records OpenXR's last native session state and whether `xrBeginSession` succeeded. Those values guard OpenXR-specific API calls; they are not a second portable lifecycle model.
+The activity retains native OpenXR session state and a running flag only for native API precondition checks. This is not a second portable lifecycle model.
 
-The current core identity type validates supplied values; it does not resolve or authenticate a canonical published Experience artifact. The Android host does not yet resolve Experience 0 or select it at startup.
+## Stereo frame contract
 
-## Stereo frame lifecycle contract
+`ImmersiveView` and `ImmersiveFieldOfView` are SDK-neutral, validated values. They preserve left/right eye identity, position, normalized orientation, and OpenXR's asymmetric left/right/up/down FOV angles.
 
-`ImmersiveFrameSubmission` is now a portable, SDK-neutral guard for one primary-stereo frame. It validates the ordering of frame begin, exactly two located views, per-eye swapchain image acquire/wait/release, projection-layer preparation, successful completion, and abort after releasing acquired images. It also handles the runtime's `shouldRender=false` path without allowing views, images, or layers.
+`ImmersiveFrameSubmission` is a portable guard for one primary-stereo frame. It validates frame begin, exactly two ordered views, per-eye image acquire/wait/release, projection-layer preparation, successful completion, and abort after releasing acquired images. It also handles `shouldRender=false` without allowing view, image, or layer work.
 
-This is a deterministic contract and test surface, not an OpenXR frame loop. The Android host does not yet call `xrWaitFrame`, `xrBeginFrame`, `xrLocateViews`, swapchain operations, or `xrEndFrame`; those native operations must be wired through this contract in the next host implementation slice.
+The portable contract does not create native OpenXR swapchains or submit Vulkan commands. The Android host currently uses only the begin/view/abort portion because no swapchain image can yet be acquired.
 
 ## Not implemented yet
 
 The current source does **not** implement:
 
-- OpenXR primary-stereo view enumeration or stereo swapchain creation.
-- `xrWaitFrame`, `xrBeginFrame`, located stereo views, swapchain acquire/wait/release, projection-layer construction, or `xrEndFrame`.
+- Primary-stereo view-configuration enumeration and runtime view descriptor selection.
+- OpenXR swapchain format/dimension/sample selection, swapchain creation, or swapchain image enumeration.
+- Native swapchain acquire/wait/release, projection-view construction, projection-layer submission, or non-empty `xrEndFrame` layers.
 - A Vulkan graphics pipeline targeting OpenXR-owned swapchain images.
 - Borrowed host-owned Vulkan context support in Visualize, resource upload from Renderer/Visualize contracts, or a live Renderer-driven scene.
 - Controller/hand tracking, input mapping, haptics, or spatial audio.
@@ -82,7 +85,7 @@ Experience definition / manifest + configuration
 - The host receives the assembly and supplies environment-specific capabilities/adapters.
 - FSM_Execution owns shared execution lifecycle and orchestration through its supported contracts.
 - MyVR owns the VR host, device lifecycle, OpenXR frame loop, presentation, and immediate device interaction.
-- The typed `RuntimeAssembly` handoff is not yet implemented in FSM_Execution; track it through [FSM_Execution #23](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/issues/23).
+- The typed RuntimeAssembly handoff is not yet implemented in FSM_Execution; track it through [FSM_Execution #23](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/issues/23).
 
 ## Rendering ownership
 
@@ -104,26 +107,13 @@ Resolve both identities and immutable artifacts through Experiences contracts. D
 
 The identity/artifact contract is tracked by [Experiences #74](https://github.com/TrentBest/TheSingularityWorkshop.Experiences/issues/74).
 
-## Verification sequence
+## Exact-development verification
 
-1. Exact-commit core build/test and Android APK build/package checks.
-2. Host-independent tests for Experience identity validation, stereo projection data, frame-state transitions, swapchain selection, and resource-lifetime rules.
-3. Integration tests using real FSM_COS RuntimeAssembly and FSM_Execution contracts once the typed handoff exists.
-4. Android/OpenXR host tests for lifecycle, view configuration, swapchain selection, frame submission, and error-path cleanup.
-5. Renderer → Visualize → borrowed Vulkan context/resource path tests, including real resource upload and presentation-target interop.
-6. Shader/asset packaging checks for the authored Moniker Experience.
-7. Desktop/headless harness exercising as much of the frame/render path as the platform allows.
-8. Physical Quest runtime compatibility and visual confirmation as the final gate.
+At development revision [`a9d1490`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/a9d1490987c853300df2b74a16c4b6dc16ce2af1):
 
-## Latest exact-development evidence
+- [MyVR CI #247](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47959955552) passed.
+- [Quest 2 Android Host #195](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47959955604) passed signed ARM64 APK build/package and loader/manifest checks.
+- [Sith Policy #127](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47959955581) completed successfully; this is not evidence that the branch inventory meets the exact-two-branches policy.
+- These results prove build/test/package gates only. They do not prove runtime frame submission on a physical Quest, projection presentation, or visible Moniker rendering.
 
-At development revision [`c2bcf98`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/c2bcf987249a3648b3d2a71152002674b1de6eff):
-
-- [MyVR CI #47954186917](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47954186917) passed the .NET 8 core restore/build/test workflow.
-- [Quest 2 Android Host #47954186896](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47954186896) passed Android restore/build, signed ARM64 APK publication, packaged OpenXR loader verification, and artifact upload.
-- Artifact: `myvr-quest2-android-arm64-apk`, 5,612,002 bytes, SHA-256 `a3836a713a0fc334b5225f375b0a258fb17c8b04c1c10555fb60d6a2b4c97d40`, retained until 2026-12-15.
-- [MyVR Pages Preview #47953078552](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47953078552) passed the static preview checks at the previous source revision; no Pages deployment was performed.
-
-These are exact-development software/package results for the code baseline. They do not prove installation or launch on a physical Quest, OpenXR frame submission, projection presentation, or visible Moniker rendering.
-
-Android APK build/package evidence is not proof of OpenXR frame submission or physical-device compatibility.
+The current Pages preview is a separate browser artifact and has not been deployed. It is not a live feed of OpenXR telemetry or rendered headset output.
