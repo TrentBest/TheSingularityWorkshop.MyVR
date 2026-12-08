@@ -39,15 +39,16 @@ The typed handoff from `RuntimeAssembly` into FSM_Execution is tracked by [FSM_E
 
 ## Implemented software baseline
 
-The current `development` branch now contains:
+The current `development` branch contains:
 
-- A portable .NET 8 core with immutable Experience identity values, separate MyVR session identity, a session lifecycle state machine, and a device-capability abstraction.
-- Deterministic core tests for identity validation, capability snapshots, session transitions, and the portable lifecycle bridge.
-- A separate .NET 10 Android ARM64 host candidate using Silk.NET OpenXR/Vulkan and the Khronos Android OpenXR loader.
-- Android/OpenXR loader initialization, HMD system selection, runtime-negotiated Vulkan device/session creation, event processing, READY/resume gating, and ordered teardown.
+- A portable .NET 8 core with immutable Experience identity values, separate MyVR session identity, a session lifecycle state machine, device-capability abstractions, validated stereo view/FOV values, and a portable per-frame image-lifecycle guard.
+- Deterministic core tests for identity validation, capability snapshots, session transitions, stereo pose/FOV validation, frame sequencing, and image ownership ordering.
+- A separate .NET 10 Android ARM64 host using Silk.NET OpenXR/Vulkan and the Khronos Android OpenXR loader.
+- Android/OpenXR loader initialization, HMD system selection, runtime-negotiated Vulkan device/session creation, LOCAL reference space, READY/resume gating, lifecycle event handling, and ordered teardown.
+- A runtime-paced OpenXR frame cadence (`xrWaitFrame` → `xrBeginFrame` → `xrEndFrame`) and primary-stereo `xrLocateViews` on renderable frames. The host preserves both runtime eye poses and asymmetric FOV values in the portable core.
 - Separate CI workflows for core build/tests and Android host APK build/package verification.
 
-This is a **session-bootstrap milestone**, not a rendered VR Experience. The Android activity still presents diagnostic status text. There is no stereo swapchain, OpenXR frame loop, projection-layer submission, Vulkan scene renderer, live tracking/input, canonical Experience resolver, or Moniker → Workshop transition. The portable `DeviceSessionLifecycleBridge` is now wired to Android resume/pause and OpenXR READY/running/stopping/loss events. Its `DeviceRuntimeSession` is independent of Experience identity, so device lifecycle can begin before the canonical Experience resolver exists. The host still records OpenXR-specific state for native API precondition checks.
+This is a **frame-and-stereo-view milestone**, not a rendered VR Experience. The Android activity still presents diagnostic status text. No primary-stereo swapchain, swapchain image lifecycle, projection-layer submission, Vulkan scene renderer, live controller/hand input, canonical Experience resolver, or Moniker → Workshop transition is implemented. The current native frame loop intentionally submits empty frames with zero layers.
 
 See [the Quest 2 host implementation record](docs/QUEST2_ANDROID_HOST.md) for the precise implemented surface and remaining gates.
 
@@ -87,10 +88,9 @@ The workflow validates and uploads a review artifact only. It does **not** deplo
 - [Implementation Notes](docs/IMPLEMENTATION_NOTES.md)
 - [Roadmap](docs/ROADMAP.md)
 
-The exact `development` revision `c2bcf987249a3648b3d2a71152002674b1de6eff` passes the portable core build/tests and the Android ARM64 signed-APK build/package workflow. This is software/package evidence, not physical-device certification: it does not prove that Quest runtime launches the application, submits an OpenXR frame, or visibly renders the Moniker.
+At development revision [`a9d1490`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/a9d1490987c853300df2b74a16c4b6dc16ce2af1), [MyVR CI #247](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47959955552), [Quest 2 Android Host #195](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47959955604), and [Sith Policy #127](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47959955581) completed successfully. CI confirms software build/test/package gates only, not physical Quest compatibility or visual presentation. The Pages preview remains a separate artifact and has not been deployed.
 
 ---
-
 <p align="center">
   <a href="https://github.com/TrentBest/TheSingularityWorkshop" aria-label="The Singularity Workshop living avatar">
     <img src="https://raw.githubusercontent.com/TrentBest/WebPage/development/TheSingularityWorkshop/wwwroot/Images/TheSingularityWorkshopLivingAvatar.svg" alt="The Singularity Workshop living avatar — a digital vortex converging on its central eye" width="112" />
