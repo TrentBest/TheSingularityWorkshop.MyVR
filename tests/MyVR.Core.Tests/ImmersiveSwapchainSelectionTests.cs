@@ -85,11 +85,10 @@ public sealed class ImmersiveSwapchainSelectionTests
     }
 
     [Theory]
-    [InlineData(0u, 100u, 100u)]
-    [InlineData(101u, 100u, 100u)]
-    public void Rejects_invalid_runtime_width_limits(uint recommended, uint maximum, uint unused)
+    [InlineData(0u, 100u)]
+    [InlineData(101u, 100u)]
+    public void Rejects_invalid_runtime_width_limits(uint recommended, uint maximum)
     {
-        _ = unused;
         Assert.Throws<ArgumentOutOfRangeException>(() =>
             new ImmersiveViewConfiguration(0, recommended, maximum, 100, 100, 1, 1));
     }
