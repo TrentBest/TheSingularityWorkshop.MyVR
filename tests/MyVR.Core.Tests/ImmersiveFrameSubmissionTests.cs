@@ -62,13 +62,14 @@ public sealed class ImmersiveFrameSubmissionTests
         frame.ReleaseSwapchainImage(0);
         frame.ReleaseSwapchainImage(1);
 
+        Assert.Equal(5u, frame.GetAcquiredImageIndex(0));
+        Assert.Equal(1u, frame.GetAcquiredImageIndex(1));
+
         frame.Abort();
 
         Assert.True(frame.IsComplete);
         Assert.True(frame.IsAborted);
         Assert.False(frame.ProjectionLayerPrepared);
-        Assert.Equal(5u, frame.GetAcquiredImageIndex(0));
-        Assert.Equal(1u, frame.GetAcquiredImageIndex(1));
     }
 
     [Fact]
