@@ -23,6 +23,14 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
+      - name: Verify .NET 10 SDK selection
+        working-directory: src/MyVR.Quest2.Android
+        shell: bash
+        run: |
+          set -euo pipefail
+          dotnet --version | tee "${{ runner.temp }}/myvr-dotnet-sdk-version.txt"
+          grep -Eq '^10\\.' "${{ runner.temp }}/myvr-dotnet-sdk-version.txt"
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
@@ -32,19 +40,23 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: 'platforms;android-34 build-tools;34.0.0'
+          packages: ''
 
       - name: Install .NET Android workload
+        working-directory: src/MyVR.Quest2.Android
         run: dotnet workload install android
 
       - name: Restore Android host
-        run: dotnet restore src/MyVR.Quest2.Android/MyVR.Quest2.Android.csproj
+        working-directory: src/MyVR.Quest2.Android
+        run: dotnet restore MyVR.Quest2.Android.csproj
 
       - name: Build Android host
-        run: dotnet build src/MyVR.Quest2.Android/MyVR.Quest2.Android.csproj --configuration Release --no-restore
+        working-directory: src/MyVR.Quest2.Android
+        run: dotnet build MyVR.Quest2.Android.csproj --configuration Release --no-restore
 
       - name: Publish Quest 2 APK
-        run: dotnet publish src/MyVR.Quest2.Android/MyVR.Quest2.Android.csproj --configuration Release --no-restore --output "${{ runner.temp }}/myvr-quest2-apk" -p:AndroidPackageFormat=apk
+        working-directory: src/MyVR.Quest2.Android
+        run: dotnet publish MyVR.Quest2.Android.csproj --configuration Release --no-restore --output "${{ runner.temp }}/myvr-quest2-apk" -p:AndroidPackageFormat=apk
 
       - name: Verify Quest immersive manifest
         shell: bash
