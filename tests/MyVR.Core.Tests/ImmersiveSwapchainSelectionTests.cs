@@ -75,6 +75,16 @@ public sealed class ImmersiveSwapchainSelectionTests
     }
 
     [Fact]
+    public void Rejects_default_uninitialized_view_descriptors()
+    {
+        Assert.Throws<ArgumentException>(() =>
+            ImmersiveSwapchainSelection.SelectPrimaryStereo(
+                [default, CreateViews()[1]],
+                supportedFormatIds: [44],
+                preferredFormatIds: []));
+    }
+
+    [Fact]
     public void Rejects_empty_runtime_format_list()
     {
         Assert.Throws<ArgumentException>(() =>
