@@ -23,7 +23,7 @@ public sealed class ImmersiveSwapchainSelectionTests
         Assert.Equal(97, selection.FormatId);
         Assert.Equal(1900u, selection.Width);
         Assert.Equal(1900u, selection.Height);
-        Assert.Equal(2u, selection.ArraySize);
+        Assert.Equal(1u, selection.ArraySize);
         Assert.Equal(2u, selection.SampleCount);
     }
 
