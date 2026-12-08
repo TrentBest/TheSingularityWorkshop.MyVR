@@ -14,6 +14,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- Quest immersive apps must target Android API 34; compiling against the current .NET Android API is intentionally newer. -->
+    <NoWarn>$(NoWarn);XA1006</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
