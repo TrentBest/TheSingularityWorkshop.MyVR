@@ -28,18 +28,17 @@ The page is an **arrival bay / evidence console**, not a simulated headset. It u
 
 ## Source and validation evidence
 
-- Last exact-head validated frame/view revision: [`5eba534`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/5eba53478e0a847a6b03d2ba445d483818b05f2f).
-- Current `development` implementation also includes a host-independent primary-stereo swapchain-selection contract (runtime view-limit validation, supported-format preference, common per-eye dimensions/sample count) at [`7481a64`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/7481a64bee4c612bfcca7e246b0bbc4d809cb5dc). Exact-head MyVR CI and Quest 2 Android Host checks are queued; the prior successful runs below do not validate this newer revision.
-- [MyVR CI #255](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47968913840) and [Quest 2 Android Host #203](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47968914026) passed at that exact development SHA.
+- The current `development` head is [`f085087`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/f08508745d0f1baccf7641ea898becad29173cf5). The portable primary-stereo swapchain-selection contract at [`7481a64`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/7481a64bee4c612bfcca7e246b0bbc4d809cb5dc) passed exact-head [MyVR CI #47987343877](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47987343877) and [Quest 2 Android Host #47987343841](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47987343841).
+- The documentation-only `f085087` head also passed [MyVR CI #47987794371](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47987794371) and [Quest 2 Android Host #47987794292](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47987794292). These validate source build/test/package gates only, not physical Quest operation.
 - The Android workflow validated .NET/Android restore and build, ARM64 APK packaging, the immersive manifest, and packaged OpenXR loader. It did not run the APK on a headset or prove projection presentation.
 - [MyVR Pages Preview #5](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47968844630) passed static artifact validation for the earlier authored site source. The refreshed artifact also passed [run #47987533841](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47987533841), uploading a 6,212-byte `myvr-pages-preview` artifact (SHA-256 `8d698e1d8adb5ffc8c8f4bed737b26c4d90ff25c2550561b6f1b9f0206347f52`, expires 2026-12-22). The Pages artifact has not been deployed.
-- [Sith Policy #135](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47968913835) completed successfully; branch inventory compliance remains a separate governance gate.
+- [Sith Policy #47987343830](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47987343830) and current-head [Sith Policy #47987794317](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47987794317) completed successfully as workflows. The live inventory remains 16 branches; the exact-two-branches policy is not satisfied.
 
 ## Explicit non-claims
 
 This browser preview does not connect to a headset, run FSM_COS or FSM_Execution, resolve canonical Experience artifacts, display live OpenXR telemetry, render live Renderer/Visualize output, submit a projection layer, or prove physical Quest compatibility.
 
-The Android source executes runtime-paced OpenXR frames and locates primary-stereo views, but it still does not enumerate/create native swapchains or submit projection layers. The new portable selection contract is not yet wired to Android runtime enumeration. Frames still submit zero layers. The activity displays diagnostic status text; it is not yet the actual Moniker Experience.
+The Android source executes runtime-paced OpenXR frames and locates primary-stereo views, but it still does not enumerate native view configurations/formats, create swapchains, acquire/wait/release swapchain images, or submit projection layers. The portable selection contract is not yet wired to Android runtime enumeration. Frames still submit zero layers. The activity displays diagnostic status text; it is not yet the actual Moniker Experience.
 
 ## Upstream gates
 
