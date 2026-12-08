@@ -41,8 +41,8 @@ The typed handoff from `RuntimeAssembly` into FSM_Execution is tracked by [FSM_E
 
 The current `development` branch contains:
 
-- A portable .NET 8 core with immutable Experience identity values, separate MyVR session identity, a session lifecycle state machine, device-capability abstractions, validated stereo view/FOV values, and a portable per-frame image-lifecycle guard.
-- Deterministic core tests for identity validation, capability snapshots, session transitions, stereo pose/FOV validation, frame sequencing, and image ownership ordering.
+- A portable .NET 8 core with immutable Experience identity values, separate MyVR session identity, a session lifecycle state machine, device-capability abstractions, validated stereo view/FOV values, runtime-reported primary-stereo view-configuration validation, API-neutral swapchain format/dimension/sample selection, and a portable per-frame image-lifecycle guard.
+- Deterministic core tests for identity validation, capability snapshots, session transitions, stereo pose/FOV validation, runtime swapchain selection, frame sequencing, and image ownership ordering.
 - A separate .NET 10 Android ARM64 host using Silk.NET OpenXR/Vulkan and the Khronos Android OpenXR loader.
 - Android/OpenXR loader initialization, HMD system selection, runtime-negotiated Vulkan device/session creation, LOCAL reference space, READY/resume gating, lifecycle event handling, and ordered teardown.
 - A runtime-paced OpenXR frame cadence (`xrWaitFrame` → `xrBeginFrame` → `xrEndFrame`) and primary-stereo `xrLocateViews` on renderable frames. The host preserves both runtime eye poses and asymmetric FOV values in the portable core.
