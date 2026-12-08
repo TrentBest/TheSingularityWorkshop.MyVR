@@ -78,7 +78,7 @@ jobs:
           grep -Fq 'android:value="quest2"' "$manifest"
           grep -Fq 'android:minSdkVersion="29"' "$manifest"
           grep -Fq 'android:targetSdkVersion="34"' "$manifest"
-          grep -Fq 'android:installLocation="auto"' "$manifest"
+          grep -Eq 'android:installLocation="(0|auto)"' "$manifest"
           grep -Fq 'android:allowBackup="false"' "$manifest"
           grep -Fq 'android:exported="true"' "$manifest"
           grep -Fq 'android:excludeFromRecents="true"' "$manifest"
