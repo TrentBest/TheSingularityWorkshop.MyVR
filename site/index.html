@@ -127,14 +127,14 @@
           <article class="tile"><div class="number">01 / IDENTITY</div><h3>Experiences</h3><p>Owns the canonical Experience definition and immutable published identity. MyVR consumes that identity; it does not mint one.</p><span class="tag">Upstream contract gate</span></article>
           <article class="tile"><div class="number">02 / COMPOSITION</div><h3>FSM_COS</h3><p>Resolves dependencies, validates composition, and assembles the runtime into a RuntimeAssembly.</p><span class="tag">Assembly authority</span></article>
           <article class="tile"><div class="number">03 / EXECUTION</div><h3>FSM_Execution</h3><p>Owns shared execution lifecycle and orchestration. The typed RuntimeAssembly handoff is still an upstream implementation gate.</p><span class="tag">Integration pending</span></article>
-          <article class="tile"><div class="number">04 / PRESENTATION</div><h3>MyVR</h3><p>Owns the OpenXR device boundary, frame scheduling, tracking, input, Vulkan presentation, and the visitor's spatial view.</p><span class="tag">Host responsibility</span></article>
+          <article class="tile"><div class="number">04 / PRESENTATION</div><h3>MyVR</h3><p>Owns the OpenXR device/session boundary, runtime-paced frame scheduling, stereo view acquisition, tracking, and input. Swapchain-backed Vulkan presentation is the next rendering gate.</p><span class="tag">Host responsibility</span></article>
         </div>
         <div class="proof">
           <div><h3>What the current evidence says</h3><ul>
-            <li>Development revision <code>7807a33</code>: architecture and implementation notes; current baseline is docs-only.</li>
-            <li>Draft reader projection PR #39: MyVR CI and Quest Android build/package checks passed at its exact head.</li>
-            <li>Development Sith Policy run #97 passed at the current development revision.</li>
-            <li>Physical Quest rendering and OpenXR frame submission are not verified.</li>
+            <li>Development revision <code>5eba534</code>: runtime-paced OpenXR wait/begin/end cadence and primary-stereo view acquisition are source-integrated; frames still submit zero layers.</li>
+            <li>MyVR CI #255 and Quest 2 Android Host #203 passed at exact development revision <code>5eba534</code>; the Android workflow packaged an ARM64 APK and checked its OpenXR loader/manifest.</li>
+            <li>Sith Policy #135 completed successfully at that revision; the exact-two-branch inventory remains a separate governance check.</li>
+            <li>No swapchain images or projection layer are submitted yet; physical Quest runtime compatibility and visible output remain unverified.</li>
           </ul></div>
           <div><h3>Open engineering gates</h3><ul>
             <li><a href="https://github.com/TrentBest/TheSingularityWorkshop.Experiences/issues/74">Experiences #74</a> — canonical published identity.</li>
@@ -143,7 +143,7 @@
             <li><a href="https://github.com/TrentBest/TheSingularityWorkshop.MyVR/pull/39">MyVR PR #39</a> — bounded reader projection.</li>
           </ul></div>
         </div>
-        <div class="disclaimer">This browser experience is an authored orientation and evidence console. The orbiting Moniker is an external SVG asset; the architecture panels are explanatory content. This page does not connect to a headset, run FSM_COS/FSM_Execution, submit OpenXR frames, or render through the live Renderer/Visualize Vulkan path.</div>
+        <div class="disclaimer">This browser experience is an authored orientation and evidence console. The orbiting Moniker is an external SVG asset; the architecture panels are explanatory content. The Android host currently runs runtime-paced OpenXR frames and locates stereo views, but submits zero layers. This page does not connect to a headset, run FSM_COS/FSM_Execution, or render live Renderer/Visualize output.</div>
         <div class="actions"><a class="btn" href="https://github.com/TrentBest/TheSingularityWorkshop.MyVR">Explore MyVR source ↗</a><a class="btn secondary" href="https://github.com/TrentBest/StoryBuilder/issues/21">Return to the Workshop story ↗</a></div>
       </section>
     </main>
