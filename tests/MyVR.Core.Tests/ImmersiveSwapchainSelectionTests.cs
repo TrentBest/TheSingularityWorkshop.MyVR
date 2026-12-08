@@ -20,7 +20,7 @@ public sealed class ImmersiveSwapchainSelectionTests
             supportedFormatIds: [44, 50, 97],
             preferredFormatIds: [97, 50]);
 
-        Assert.Equal(97, selection.FormatId);
+        Assert.Equal(97L, selection.FormatId);
         Assert.Equal(1900u, selection.Width);
         Assert.Equal(1900u, selection.Height);
         Assert.Equal(1u, selection.ArraySize);
@@ -35,7 +35,7 @@ public sealed class ImmersiveSwapchainSelectionTests
             supportedFormatIds: [44, 50],
             preferredFormatIds: [97, 98]);
 
-        Assert.Equal(44, selection.FormatId);
+        Assert.Equal(44L, selection.FormatId);
     }
 
     [Fact]
