@@ -34,6 +34,12 @@ The activity still records OpenXR's last native session state and whether `xrBeg
 
 The current core identity type validates supplied values; it does not resolve or authenticate a canonical published Experience artifact. The Android host does not yet resolve Experience 0 or select it at startup.
 
+## Stereo frame lifecycle contract
+
+`ImmersiveFrameSubmission` is now a portable, SDK-neutral guard for one primary-stereo frame. It validates the ordering of frame begin, exactly two located views, per-eye swapchain image acquire/wait/release, projection-layer preparation, successful completion, and abort after releasing acquired images. It also handles the runtime's `shouldRender=false` path without allowing views, images, or layers.
+
+This is a deterministic contract and test surface, not an OpenXR frame loop. The Android host does not yet call `xrWaitFrame`, `xrBeginFrame`, `xrLocateViews`, swapchain operations, or `xrEndFrame`; those native operations must be wired through this contract in the next host implementation slice.
+
 ## Not implemented yet
 
 The current source does **not** implement:

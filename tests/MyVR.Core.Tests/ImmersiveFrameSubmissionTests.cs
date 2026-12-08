@@ -1,0 +1,151 @@
+using TheSingularityWorkshop.MyVR;
+using Xunit;
+
+namespace MyVR.Core.Tests;
+
+public sealed class ImmersiveFrameSubmissionTests
+{
+    [Fact]
+    public void Frame_requires_a_positive_predicted_display_time()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => new ImmersiveFrameSubmission(0, true));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new ImmersiveFrameSubmission(-1, false));
+    }
+
+    [Fact]
+    public void Stereo_frame_requires_two_views_and_complete_image_lifecycle()
+    {
+        var frame = new ImmersiveFrameSubmission(123456789, shouldRender: true);
+        frame.Begin();
+        Assert.Throws<ArgumentOutOfRangeException>(() => frame.LocateStereoViews(1));
+        frame.LocateStereoViews(2);
+
+        frame.AcquireSwapchainImage(0, 3);
+        frame.WaitSwapchainImage(0);
+        frame.ReleaseSwapchainImage(0);
+
+        frame.AcquireSwapchainImage(1, 4);
+        frame.WaitSwapchainImage(1);
+        frame.ReleaseSwapchainImage(1);
+
+        frame.PrepareProjectionLayer();
+        frame.Complete();
+
+        Assert.True(frame.IsComplete);
+        Assert.False(frame.IsAborted);
+        Assert.True(frame.ProjectionLayerPrepared);
+    }
+
+    [Fact]
+    public void Frame_rejects_image_acquisition_before_stereo_views_are_located()
+    {
+        var frame = new ImmersiveFrameSubmission(1, shouldRender: true);
+        frame.Begin();
+
+        Assert.Throws<InvalidOperationException>(() => frame.AcquireSwapchainImage(0, 0));
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(2)]
+    public void Frame_rejects_eye_indices_outside_primary_stereo(int eyeIndex)
+    {
+        var frame = CreateLocatedFrame();
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => frame.AcquireSwapchainImage(eyeIndex, 0));
+    }
+
+    [Fact]
+    public void Frame_rejects_duplicate_image_acquisition_for_an_eye()
+    {
+        var frame = CreateLocatedFrame();
+        frame.AcquireSwapchainImage(0, 5);
+
+        Assert.Throws<InvalidOperationException>(() => frame.AcquireSwapchainImage(0, 6));
+    }
+
+    [Fact]
+    public void Frame_requires_acquisition_before_wait_and_wait_before_release()
+    {
+        var frame = CreateLocatedFrame();
+
+        Assert.Throws<InvalidOperationException>(() => frame.WaitSwapchainImage(0));
+        Assert.Throws<InvalidOperationException>(() => frame.ReleaseSwapchainImage(0));
+
+        frame.AcquireSwapchainImage(0, 7);
+        Assert.Throws<InvalidOperationException>(() => frame.ReleaseSwapchainImage(0));
+
+        frame.WaitSwapchainImage(0);
+        frame.ReleaseSwapchainImage(0);
+    }
+
+    [Fact]
+    public void Frame_rejects_projection_layer_until_both_eye_images_are_released()
+    {
+        var frame = CreateLocatedFrame();
+        frame.AcquireSwapchainImage(0, 1);
+        frame.WaitSwapchainImage(0);
+        frame.ReleaseSwapchainImage(0);
+
+        Assert.Throws<InvalidOperationException>(() => frame.PrepareProjectionLayer());
+    }
+
+    [Fact]
+    public void Runtime_not_rendering_frame_completes_without_views_or_layers()
+    {
+        var frame = new ImmersiveFrameSubmission(42, shouldRender: false);
+        frame.Begin();
+        frame.Complete();
+
+        Assert.True(frame.IsComplete);
+        Assert.False(frame.IsAborted);
+        Assert.False(frame.ProjectionLayerPrepared);
+    }
+
+    [Fact]
+    public void Runtime_not_rendering_frame_rejects_view_or_image_work()
+    {
+        var frame = new ImmersiveFrameSubmission(42, shouldRender: false);
+        frame.Begin();
+
+        Assert.Throws<InvalidOperationException>(() => frame.LocateStereoViews(2));
+        Assert.Throws<InvalidOperationException>(() => frame.AcquireSwapchainImage(0, 0));
+    }
+
+    [Fact]
+    public void Aborted_frame_must_release_every_acquired_image()
+    {
+        var frame = CreateLocatedFrame();
+        frame.AcquireSwapchainImage(0, 2);
+
+        Assert.Throws<InvalidOperationException>(() => frame.Abort());
+
+        frame.WaitSwapchainImage(0);
+        frame.ReleaseSwapchainImage(0);
+        frame.Abort();
+
+        Assert.True(frame.IsComplete);
+        Assert.True(frame.IsAborted);
+        Assert.False(frame.ProjectionLayerPrepared);
+    }
+
+    [Fact]
+    public void Completed_frame_rejects_further_transitions()
+    {
+        var frame = new ImmersiveFrameSubmission(42, shouldRender: false);
+        frame.Begin();
+        frame.Complete();
+
+        Assert.Throws<InvalidOperationException>(() => frame.Complete());
+        Assert.Throws<InvalidOperationException>(() => frame.Abort());
+        Assert.Throws<InvalidOperationException>(() => frame.Begin());
+    }
+
+    private static ImmersiveFrameSubmission CreateLocatedFrame()
+    {
+        var frame = new ImmersiveFrameSubmission(99, shouldRender: true);
+        frame.Begin();
+        frame.LocateStereoViews(2);
+        return frame;
+    }
+}
