@@ -29,6 +29,8 @@ The frame loop and stereo view acquisition are real source integrations, but the
 
 ## Current rendering boundary
 
+The portable core now includes `ImmersiveViewConfiguration` and `ImmersiveSwapchainSelection`, which validate runtime-reported per-eye limits and select a common single-layer configuration for separate left/right swapchains. This selector is deterministic and graphics-SDK-neutral; the Android host has not yet enumerated native descriptors/formats or applied the selection to actual swapchains.
+
 <badge>Implemented</badge> Runtime-paced `xrWaitFrame` / `xrBeginFrame` / `xrEndFrame` cadence and primary-stereo `xrLocateViews` for renderable frames.
 
 <badge>Pending</badge> Primary-stereo view-configuration enumeration, swapchain format/dimension/sample selection, swapchain creation, image enumeration, acquire/wait/release, projection-view/layer construction, and non-empty layer submission.
