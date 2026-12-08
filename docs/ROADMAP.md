@@ -22,27 +22,27 @@ FSM_COS composes; FSM_Execution executes composed work through its supported con
 
 ## Phase 1 — Portable core and device-session bootstrap
 
-**Status: implemented foundation; host lifecycle unification still required.**
-
-Present on `development`:
+**Status: implemented foundation.**
 
 - [x] Portable .NET 8 core project and deterministic test project.
 - [x] Immutable Experience identity value contract, separate from MyVR session identity.
 - [x] Explicit host-independent session lifecycle and invalid-transition rejection.
 - [x] Device capability snapshot and runtime-adapter seam.
 - [x] Tested DeviceSessionLifecycleBridge wired to Android/OpenXR lifecycle events through a DeviceRuntimeSession independent of Experience selection.
-- [x] Separate .NET 10 Android ARM64 Quest host candidate.
-- [x] Khronos Android OpenXR loader initialization, HMD system selection, runtime-selected Vulkan device, and OpenXR session creation.
+- [x] Separate .NET 10 Android ARM64 Quest host.
+- [x] Khronos Android OpenXR loader initialization, HMD system selection, runtime-selected Vulkan device, OpenXR session, and LOCAL reference-space creation.
 - [x] Android/OpenXR lifecycle event pump, READY/resume gating, STOPPING handling, and ordered teardown.
+- [x] Runtime-paced `xrWaitFrame` / `xrBeginFrame` / `xrEndFrame` cadence with empty (zero-layer) frame submission.
+- [x] Primary-stereo `xrLocateViews` for renderable frames, validating two eye poses and preserving asymmetric FOV in portable SDK-neutral values.
+- [x] Portable stereo frame/image lifecycle guard and deterministic tests.
 - [x] Core CI and Android APK build/package workflows.
 
 Still required in this phase:
 
-- [x] Connect Android resume/pause and OpenXR READY/running/STOPPING/loss events to the portable lifecycle contract; keep native OpenXR state only for native API precondition checks.
-- [ ] Add production device capability reporting and runtime-loss/reconnect integration coverage.
+- [ ] Production device capability reporting and runtime-loss/reconnect integration coverage.
 - [ ] Verify the Android host against the actual target runtime before calling the bootstrap physically compatible.
 
-The current Android UI is diagnostic text. No rendered Experience is claimed.
+The Android activity still displays diagnostic text. The frame loop currently submits no projection layer; no rendered Experience is claimed.
 
 ## Phase 2 — Shared runtime handoff
 
@@ -60,9 +60,18 @@ Open Experience 0 by default, render the actual authored Moniker Experience, and
 
 ## Phase 5 — Quest rendering pipeline
 
-Implement runtime-selected stereo view configuration, swapchain creation, lifecycle-correct OpenXR frame loop, Vulkan rendering, projection submission, error-path resource cleanup, and Android pause/resume/session-loss recovery.
+**Current sub-gate:** runtime-paced empty frames and primary-stereo view location are implemented; projection presentation is not.
 
-Integrate Renderer draw intent with Visualize resource resolution and an OpenXR-compatible borrowed Vulkan context. Add shader/asset packaging checks.
+- [ ] Enumerate runtime-supported primary-stereo view descriptors.
+- [ ] Select supported swapchain format, dimensions, sample count, and image usage.
+- [ ] Create stereo swapchain(s) and enumerate runtime-owned images.
+- [ ] Implement exception-safe per-frame acquire/wait/release for each eye.
+- [ ] Build projection views from runtime-located poses/FOV and acquired image subresources.
+- [ ] Submit the projection layer through `xrEndFrame`.
+- [ ] Implement Vulkan rendering into OpenXR-owned swapchain images using the negotiated device.
+- [ ] Integrate Renderer draw intent with Visualize resource resolution and a borrowed host-owned Vulkan context.
+- [ ] Add shader/asset packaging checks and desktop/headless rendering harness.
+- [ ] Prove pause/resume, STOPPING, loss, and teardown do not leak acquired images or submit frames outside a running session.
 
 ## Phase 6 — Companion
 
