@@ -88,7 +88,7 @@ The workflow validates and uploads a review artifact only. It does **not** deplo
 - [Implementation Notes](docs/IMPLEMENTATION_NOTES.md)
 - [Roadmap](docs/ROADMAP.md)
 
-At development revision [`a9d1490`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/a9d1490987c853300df2b74a16c4b6dc16ce2af1), [MyVR CI #247](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47959955552), [Quest 2 Android Host #195](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47959955604), and [Sith Policy #127](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47959955581) completed successfully. CI confirms software build/test/package gates only, not physical Quest compatibility or visual presentation. The Pages preview remains a separate artifact and has not been deployed.
+At development revision [`5eba534`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/5eba53478e0a847a6b03d2ba445d483818b05f2f), [MyVR CI #255](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47968913840), [Quest 2 Android Host #203](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47968914026), and [Sith Policy #135](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47968913835) completed successfully. CI confirms software build/test/package gates only, not physical Quest compatibility or visual presentation. [Pages Preview #5](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47968844630) validated the authored preview artifact; Pages has not been deployed.
 
 ---
 <p align="center">
