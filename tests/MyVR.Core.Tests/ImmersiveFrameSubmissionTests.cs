@@ -22,7 +22,8 @@ public sealed class ImmersiveFrameSubmissionTests
         var frame = new ImmersiveFrameSubmission(123456789, shouldRender: true);
         frame.Begin();
         Assert.Throws<ArgumentOutOfRangeException>(() => frame.LocateStereoViews(CreateStereoViews()[..1]));
-        frame.LocateStereoViews(CreateStereoViews());
+        var views = CreateStereoViews();
+        frame.LocateStereoViews(views[0], views[1]);
 
         frame.AcquireSwapchainImage(0, 3);
         frame.WaitSwapchainImage(0);
@@ -48,8 +49,8 @@ public sealed class ImmersiveFrameSubmissionTests
         var frame = new ImmersiveFrameSubmission(123, shouldRender: true);
         frame.Begin();
 
-        Assert.Throws<ArgumentException>(() => frame.LocateStereoViews(duplicateViews));
-        Assert.Throws<ArgumentException>(() => frame.LocateStereoViews([CreateStereoViews()[1], CreateStereoViews()[0]]));
+        Assert.Throws<ArgumentException>(() => frame.LocateStereoViews(duplicateViews[0], duplicateViews[0]));
+        Assert.Throws<ArgumentException>(() => frame.LocateStereoViews(CreateStereoViews()[1], CreateStereoViews()[0]));
     }
 
     [Fact]
@@ -58,10 +59,10 @@ public sealed class ImmersiveFrameSubmissionTests
         var views = CreateStereoViews();
         var frame = new ImmersiveFrameSubmission(123, shouldRender: true);
         frame.Begin();
-        frame.LocateStereoViews(views);
+        frame.LocateStereoViews(views[0], views[1]);
 
-        Assert.Equal(views[0], frame.Views[0]);
-        Assert.Equal(views[1], frame.Views[1]);
+        Assert.Equal(views[0], frame.LeftView);
+        Assert.Equal(views[1], frame.RightView);
     }
 
     [Fact]

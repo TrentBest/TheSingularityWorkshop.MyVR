@@ -769,8 +769,10 @@ public sealed class MainActivity : Activity
         // pretending that a swapchain or renderer exists yet.
         if (shouldRender)
         {
-            var views = LocateStereoViews(
+            var viewsLocated = TryLocateStereoViews(
                 frame.PredictedDisplayTime,
+                out var leftView,
+                out var rightView,
                 out var locateSessionLossPending,
                 out var locateSessionNotRunning);
             sessionLossPending |= locateSessionLossPending;
@@ -781,9 +783,9 @@ public sealed class MainActivity : Activity
                 _sessionLifecycle?.RuntimeStopping();
             }
 
-            if (views is not null)
+            if (viewsLocated)
             {
-                frame.LocateStereoViews(views);
+                frame.LocateStereoViews(leftView, rightView);
                 if (!_stereoViewsLocated)
                 {
                     _stereoViewsLocated = true;
@@ -829,17 +831,21 @@ public sealed class MainActivity : Activity
         }
     }
 
-    private unsafe ImmersiveView[]? LocateStereoViews(
+    private unsafe bool TryLocateStereoViews(
         long displayTime,
+        out ImmersiveView leftView,
+        out ImmersiveView rightView,
         out bool sessionLossPending,
         out bool sessionNotRunning)
     {
+        leftView = default;
+        rightView = default;
         sessionLossPending = false;
         sessionNotRunning = false;
 
         if (_openXr is null || !_hasSession || !_hasAppSpace)
         {
-            return null;
+            return false;
         }
 
         var locateInfo = new ViewLocateInfo
@@ -850,40 +856,34 @@ public sealed class MainActivity : Activity
             Space = _appSpace
         };
         var viewState = new ViewState { Type = StructureType.ViewState };
-        var views = new[]
-        {
-            new View { Type = StructureType.View },
-            new View { Type = StructureType.View }
-        };
+        View* views = stackalloc View[2];
+        views[0] = new View { Type = StructureType.View };
+        views[1] = new View { Type = StructureType.View };
         uint viewCount = 0;
 
-        XrResult result;
-        fixed (View* viewPointer = views)
-        {
-            result = _openXr.LocateView(
-                _session,
-                &locateInfo,
-                &viewState,
-                2,
-                &viewCount,
-                viewPointer);
-        }
+        var result = _openXr.LocateView(
+            _session,
+            &locateInfo,
+            &viewState,
+            2,
+            &viewCount,
+            views);
 
         if (result == XrResult.SessionLossPending)
         {
             sessionLossPending = true;
-            return null;
+            return false;
         }
 
         if (result == XrResult.ErrorSessionNotRunning)
         {
             sessionNotRunning = true;
-            return null;
+            return false;
         }
 
         if (result == XrResult.FrameDiscarded)
         {
-            return null;
+            return false;
         }
 
         EnsureSuccess(result, "xrLocateViews");
@@ -891,44 +891,44 @@ public sealed class MainActivity : Activity
         var requiredFlags = ViewStateFlags.OrientationValidBit | ViewStateFlags.PositionValidBit;
         if (viewCount != 2 || (viewState.ViewStateFlags & requiredFlags) != requiredFlags)
         {
-            return null;
+            return false;
         }
 
-        return
-        [
-            new ImmersiveView(
-                0,
-                new System.Numerics.Vector3(
-                    views[0].Pose.Position.X,
-                    views[0].Pose.Position.Y,
-                    views[0].Pose.Position.Z),
-                new System.Numerics.Quaternion(
-                    views[0].Pose.Orientation.X,
-                    views[0].Pose.Orientation.Y,
-                    views[0].Pose.Orientation.Z,
-                    views[0].Pose.Orientation.W),
-                new ImmersiveFieldOfView(
-                    views[0].Fov.AngleLeft,
-                    views[0].Fov.AngleRight,
-                    views[0].Fov.AngleUp,
-                    views[0].Fov.AngleDown)),
-            new ImmersiveView(
-                1,
-                new System.Numerics.Vector3(
-                    views[1].Pose.Position.X,
-                    views[1].Pose.Position.Y,
-                    views[1].Pose.Position.Z),
-                new System.Numerics.Quaternion(
-                    views[1].Pose.Orientation.X,
-                    views[1].Pose.Orientation.Y,
-                    views[1].Pose.Orientation.Z,
-                    views[1].Pose.Orientation.W),
-                new ImmersiveFieldOfView(
-                    views[1].Fov.AngleLeft,
-                    views[1].Fov.AngleRight,
-                    views[1].Fov.AngleUp,
-                    views[1].Fov.AngleDown))
-        ];
+        leftView = new ImmersiveView(
+            0,
+            new System.Numerics.Vector3(
+                views[0].Pose.Position.X,
+                views[0].Pose.Position.Y,
+                views[0].Pose.Position.Z),
+            new System.Numerics.Quaternion(
+                views[0].Pose.Orientation.X,
+                views[0].Pose.Orientation.Y,
+                views[0].Pose.Orientation.Z,
+                views[0].Pose.Orientation.W),
+            new ImmersiveFieldOfView(
+                views[0].Fov.AngleLeft,
+                views[0].Fov.AngleRight,
+                views[0].Fov.AngleUp,
+                views[0].Fov.AngleDown));
+
+        rightView = new ImmersiveView(
+            1,
+            new System.Numerics.Vector3(
+                views[1].Pose.Position.X,
+                views[1].Pose.Position.Y,
+                views[1].Pose.Position.Z),
+            new System.Numerics.Quaternion(
+                views[1].Pose.Orientation.X,
+                views[1].Pose.Orientation.Y,
+                views[1].Pose.Orientation.Z,
+                views[1].Pose.Orientation.W),
+            new ImmersiveFieldOfView(
+                views[1].Fov.AngleLeft,
+                views[1].Fov.AngleRight,
+                views[1].Fov.AngleUp,
+                views[1].Fov.AngleDown));
+
+        return true;
     }
 
     private void HandleSessionLossPending()
