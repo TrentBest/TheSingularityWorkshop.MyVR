@@ -41,6 +41,37 @@ public sealed class ImmersiveFrameSubmissionTests
     }
 
     [Fact]
+    public void Frame_preserves_independent_runtime_swapchain_image_indices_for_each_eye()
+    {
+        var frame = CreateLocatedFrame();
+        frame.AcquireSwapchainImage(0, 7);
+        frame.AcquireSwapchainImage(1, 2);
+
+        Assert.Equal(7u, frame.GetAcquiredImageIndex(0));
+        Assert.Equal(2u, frame.GetAcquiredImageIndex(1));
+    }
+
+    [Fact]
+    public void Aborted_stereo_frame_releases_both_images_without_preparing_a_projection_layer()
+    {
+        var frame = CreateLocatedFrame();
+        frame.AcquireSwapchainImage(0, 5);
+        frame.AcquireSwapchainImage(1, 1);
+        frame.WaitSwapchainImage(1);
+        frame.WaitSwapchainImage(0);
+        frame.ReleaseSwapchainImage(0);
+        frame.ReleaseSwapchainImage(1);
+
+        frame.Abort();
+
+        Assert.True(frame.IsComplete);
+        Assert.True(frame.IsAborted);
+        Assert.False(frame.ProjectionLayerPrepared);
+        Assert.Equal(5u, frame.GetAcquiredImageIndex(0));
+        Assert.Equal(1u, frame.GetAcquiredImageIndex(1));
+    }
+
+    [Fact]
     public void Frame_rejects_duplicate_or_reversed_eye_order()
     {
         var duplicateViews = CreateStereoViews();
