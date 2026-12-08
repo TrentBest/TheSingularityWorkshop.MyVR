@@ -55,13 +55,13 @@ The device runtime session is independent of Experience identity; canonical Expe
 
 ## Exact-head CI evidence
 
-At development revision [`a9d1490`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/a9d1490987c853300df2b74a16c4b6dc16ce2af1):
+At development revision [`5eba534`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/5eba53478e0a847a6b03d2ba445d483818b05f2f):
 
-- [MyVR CI #247](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47959955552): passed.
-- [Quest 2 Android Host #195](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47959955604): passed.
-- [Sith Policy #127](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47959955581): workflow completed successfully; this is not evidence that the repository's exact-two-branches inventory is compliant.
+- [MyVR CI #255](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47968913840): passed.
+- [Quest 2 Android Host #203](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47968914026): passed.
+- [Sith Policy #135](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47968913835): workflow completed successfully; this is not evidence that the repository's exact-two-branches inventory is compliant.
 
-The Android workflow proves restore/build, signed ARM64 APK packaging, and native OpenXR loader/manifest checks. It does not execute the APK on a headset, prove runtime extension support, prove a frame was accepted by a physical runtime, or prove visible output.
+The Android workflow validates restore/build, ARM64 APK packaging, and native OpenXR loader/manifest checks. It does not execute the APK on a headset, prove runtime extension support, prove a frame was accepted by a physical runtime, or prove visible output.
 
 ## Path to the first visible Experience
 
