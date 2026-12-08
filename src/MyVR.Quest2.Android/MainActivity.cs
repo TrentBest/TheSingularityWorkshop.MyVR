@@ -11,6 +11,7 @@ using Java.Interop;
 using Silk.NET.Core;
 using Silk.NET.Core.Contexts;
 using Silk.NET.OpenXR;
+using XrSpace = Silk.NET.OpenXR.Space;
 using Silk.NET.OpenXR.Extensions.KHR;
 using XrResult = Silk.NET.OpenXR.Result;
 using XrApplicationInfo = Silk.NET.OpenXR.ApplicationInfo;
@@ -59,7 +60,7 @@ public sealed class MainActivity : Activity
     private VkDevice _vulkanDevice;
     private VkQueue _graphicsQueue;
     private Session _session;
-    private Space _appSpace;
+    private XrSpace _appSpace;
     private uint _queueFamilyIndex;
     private bool _hasAppSpace;
     private bool _stereoViewsLocated;
