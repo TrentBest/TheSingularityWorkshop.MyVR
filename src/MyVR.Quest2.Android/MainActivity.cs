@@ -34,16 +34,32 @@ namespace MyVR.Quest2.Android;
 
 [Activity(
     Label = "MyVR Quest 2 Host",
-    MainLauncher = true,
+    MainLauncher = false,
     Exported = true,
-    ScreenOrientation = ScreenOrientation.Landscape)]
+    LaunchMode = LaunchMode.SingleTask,
+    ScreenOrientation = ScreenOrientation.Landscape,
+    Theme = "@android:style/Theme.Black.NoTitleBar.Fullscreen",
+    ExcludeFromRecents = true,
+    ResizeableActivity = false,
+    Immersive = true,
+    ConfigurationChanges =
+        ConfigChanges.Density |
+        ConfigChanges.Keyboard |
+        ConfigChanges.KeyboardHidden |
+        ConfigChanges.Navigation |
+        ConfigChanges.Orientation |
+        ConfigChanges.ScreenLayout |
+        ConfigChanges.ScreenSize |
+        ConfigChanges.UiMode)]
 [IntentFilter(
     new[] { Intent.ActionMain },
     Categories = new[]
     {
-        "org.khronos.openxr.intent.category.IMMERSIVE_HMD",
-        Intent.CategoryLauncher
+        Intent.CategoryLauncher,
+        "com.oculus.intent.category.VR",
+        "org.khronos.openxr.intent.category.IMMERSIVE_HMD"
     })]
+[MetaData("com.oculus.vr.focusaware", Value = "true")]
 public sealed class MainActivity : Activity
 {
     private const string LogTag = "MyVR.Quest2";
@@ -112,8 +128,9 @@ public sealed class MainActivity : Activity
                 $"OpenXR session created for HMD system 0x{_systemId:x}.\n" +
                 $"Vulkan API range: 0x{_vulkanMinApiVersion:x}–0x{_vulkanMaxApiVersion:x}.\n" +
                 $"Graphics queue family: {_queueFamilyIndex}.\n\n" +
-                "Session event processing, swapchain, frame submission, " +
-                "Workshop moniker rendering, and controller input are not implemented yet.");
+                "OpenXR event processing, frame pacing, and stereo view tracking are active.\n" +
+                "Swapchain images, projection-layer submission, Vulkan scene rendering, " +
+                "canonical Experience resolution, Workshop Moniker presentation, and controller input remain pending.");
             Log.Info(
                 LogTag,
                 $"OpenXR session created. Vulkan graphics queue family: {_queueFamilyIndex}.");

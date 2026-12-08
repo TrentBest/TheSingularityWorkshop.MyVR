@@ -46,6 +46,25 @@ jobs:
       - name: Publish Quest 2 APK
         run: dotnet publish src/MyVR.Quest2.Android/MyVR.Quest2.Android.csproj --configuration Release --no-restore --output "${{ runner.temp }}/myvr-quest2-apk" -p:AndroidPackageFormat=apk
 
+      - name: Verify Quest immersive manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk="$(find "${{ runner.temp }}/myvr-quest2-apk" -maxdepth 1 -type f -name '*-Signed.apk' -print -quit)"
+          apkanalyzer="$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}" -type f -name apkanalyzer -print -quit)"
+          if [ -z "$apk" ] || [ -z "$apkanalyzer" ]; then
+            echo "Signed APK or Android apkanalyzer was not found."
+            exit 1
+          fi
+          "$apkanalyzer" manifest print "$apk" | tee "${{ runner.temp }}/myvr-quest2-manifest.txt"
+          manifest="${{ runner.temp }}/myvr-quest2-manifest.txt"
+          grep -Fq 'com.oculus.intent.category.VR' "$manifest"
+          grep -Fq 'org.khronos.openxr.intent.category.IMMERSIVE_HMD' "$manifest"
+          grep -Fq 'android.hardware.vr.headtracking' "$manifest"
+          grep -Fq 'com.oculus.vr.focusaware' "$manifest"
+          grep -Fq 'com.oculus.supportedDevices' "$manifest"
+          grep -Fq 'targetSdkVersion: 34' "$manifest"
+
       - name: Verify packaged OpenXR loader
         shell: bash
         run: |
