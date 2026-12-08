@@ -39,7 +39,6 @@ public sealed class ImmersiveFrameSubmissionTests
     [Fact]
     public void Frame_rejects_duplicate_or_reversed_eye_order()
     {
-        var duplicate = CreateLocatedFrame();
         var duplicateViews = CreateStereoViews();
         duplicateViews[1] = duplicateViews[0];
         var frame = new ImmersiveFrameSubmission(123, shouldRender: true);
@@ -57,7 +56,8 @@ public sealed class ImmersiveFrameSubmissionTests
         frame.Begin();
         frame.LocateStereoViews(views);
 
-        Assert.Equal(views, frame.Views);
+        Assert.Equal(views[0], frame.Views[0]);
+        Assert.Equal(views[1], frame.Views[1]);
     }
 
     [Fact]

@@ -10,7 +10,7 @@ public sealed class ImmersiveFrameSubmission
     private readonly HashSet<int> _waitedEyes = [];
     private readonly HashSet<int> _releasedEyes = [];
     private bool _begun;
-    private ImmersiveView[]? _views;
+    private IReadOnlyList<ImmersiveView>? _views;
     private bool _projectionLayerPrepared;
     private bool _completed;
 
@@ -72,7 +72,7 @@ public sealed class ImmersiveFrameSubmission
                 nameof(views));
         }
 
-        _views = [views[0], views[1]];
+        _views = Array.AsReadOnly(new[] { views[0], views[1] });
     }
 
     /// <summary>Records acquisition of one eye's swapchain image.</summary>
@@ -214,7 +214,7 @@ public sealed class ImmersiveFrameSubmission
 
     private void EnsureStereoViewsLocated()
     {
-        if (!_stereoViewsLocated)
+        if (_views is null)
         {
             throw new InvalidOperationException("Both stereo views must be located before acquiring swapchain images.");
         }
