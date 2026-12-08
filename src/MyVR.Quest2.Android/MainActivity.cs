@@ -80,7 +80,7 @@ public sealed class MainActivity : Activity
     private volatile bool _stopEventPump;
     private bool _nativeResourcesReleased;
     private bool _framePacingStarted;
-    private bool _isDestroyed;
+    private volatile bool _isDestroyed;
     private DeviceSessionLifecycleBridge? _sessionLifecycle;
 
     protected override void OnCreate(Bundle? savedInstanceState)
@@ -129,7 +129,6 @@ public sealed class MainActivity : Activity
         base.OnResume();
         _isResumed = true;
         _lifecycleSignals.Enqueue(HostLifecycleSignal.Resumed);
-        WakeOpenXrEventPump();
         Log.Info(LogTag, "Android activity resumed.");
     }
 
@@ -139,7 +138,6 @@ public sealed class MainActivity : Activity
         // STOPPING. End the session only when that event is received.
         _isResumed = false;
         _lifecycleSignals.Enqueue(HostLifecycleSignal.Paused);
-        WakeOpenXrEventPump();
         Log.Info(LogTag, "Android activity paused; awaiting the runtime STOPPING event.");
         base.OnPause();
     }
@@ -449,17 +447,6 @@ public sealed class MainActivity : Activity
         _eventHandler.Post(_eventPump);
     }
 
-    private void WakeOpenXrEventPump()
-    {
-        if (_eventHandler is null || _eventPump is null || _stopEventPump)
-        {
-            return;
-        }
-
-        _eventHandler.RemoveCallbacks(_eventPump);
-        _eventHandler.Post(_eventPump);
-    }
-
     private bool StopOpenXrEventPump()
     {
         _stopEventPump = true;
@@ -551,6 +538,11 @@ public sealed class MainActivity : Activity
 
                 if (_stopEventPump)
                 {
+                    if (_isDestroyed && !_nativeResourcesReleased)
+                    {
+                        ReleaseOpenXr();
+                    }
+
                     return;
                 }
             }
@@ -611,7 +603,7 @@ public sealed class MainActivity : Activity
         _sessionLifecycle?.RuntimeLost();
         SetStatus("The OpenXR runtime reported instance loss. Closing the Quest host.");
         Log.Warn(LogTag, "OpenXR instance loss is pending; finishing the Activity.");
-        Finish();
+        RunOnUiThread(() => Finish());
     }
 
     private unsafe void HandleSessionStateChanged(SessionState state)
@@ -687,22 +679,39 @@ public sealed class MainActivity : Activity
         var waitInfo = new FrameWaitInfo { Type = StructureType.FrameWaitInfo };
         var frameState = new FrameState { Type = StructureType.FrameState };
         var waitResult = _openXr.WaitFrame(_session, &waitInfo, &frameState);
+        if (waitResult == XrResult.ErrorSessionNotRunning)
+        {
+            _isSessionRunning = false;
+            _sessionLifecycle?.RuntimeStopping();
+            return;
+        }
+
         var waitDiscarded = waitResult == XrResult.FrameDiscarded;
-        if (!waitDiscarded)
+        var sessionLossPending = waitResult == XrResult.SessionLossPending;
+        if (!waitDiscarded && !sessionLossPending)
         {
             EnsureSuccess(waitResult, "xrWaitFrame");
         }
 
         var beginInfo = new FrameBeginInfo { Type = StructureType.FrameBeginInfo };
         var beginResult = _openXr.BeginFrame(_session, &beginInfo);
+        if (beginResult == XrResult.ErrorSessionNotRunning)
+        {
+            _isSessionRunning = false;
+            _sessionLifecycle?.RuntimeStopping();
+            return;
+        }
+
         var beginDiscarded = beginResult == XrResult.FrameDiscarded;
-        if (!beginDiscarded)
+        sessionLossPending |= beginResult == XrResult.SessionLossPending;
+        if (!beginDiscarded && beginResult != XrResult.SessionLossPending)
         {
             EnsureSuccess(beginResult, "xrBeginFrame");
         }
 
         var shouldRender = !waitDiscarded &&
                            !beginDiscarded &&
+                           !sessionLossPending &&
                            frameState.ShouldRender != 0;
         var frame = new ImmersiveFrameSubmission(
             frameState.PredictedDisplayTime,
@@ -729,7 +738,17 @@ public sealed class MainActivity : Activity
             LayerCount = 0,
             Layers = null
         };
-        EnsureSuccess(_openXr.EndFrame(_session, &endInfo), "xrEndFrame");
+        var endResult = _openXr.EndFrame(_session, &endInfo);
+        if (endResult != XrResult.SessionLossPending)
+        {
+            EnsureSuccess(endResult, "xrEndFrame");
+        }
+
+        if (sessionLossPending || endResult == XrResult.SessionLossPending)
+        {
+            HandleSessionLossPending();
+            return;
+        }
 
         if (!_framePacingStarted)
         {
@@ -767,7 +786,7 @@ public sealed class MainActivity : Activity
             // The event pump has already stopped. Finish the Activity so
             // OnDestroy retries ordered cleanup instead of leaving a live
             // session with no event processing.
-            Finish();
+            RunOnUiThread(() => Finish());
             return;
         }
 
