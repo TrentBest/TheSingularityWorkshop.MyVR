@@ -28,7 +28,8 @@ The page is an **arrival bay / evidence console**, not a simulated headset. It u
 
 ## Source and validation evidence
 
-- Current source-integrated revision: [`5eba534`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/5eba53478e0a847a6b03d2ba445d483818b05f2f).
+- Last exact-head validated frame/view revision: [`5eba534`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/5eba53478e0a847a6b03d2ba445d483818b05f2f).
+- Current `development` implementation also includes a host-independent primary-stereo swapchain-selection contract (runtime view-limit validation, supported-format preference, common per-eye dimensions/sample count) at [`7481a64`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/7481a64bee4c612bfcca7e246b0bbc4d809cb5dc). Exact-head MyVR CI and Quest 2 Android Host checks are queued; the prior successful runs below do not validate this newer revision.
 - [MyVR CI #255](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47968913840) and [Quest 2 Android Host #203](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47968914026) passed at that exact development SHA.
 - The Android workflow validated .NET/Android restore and build, ARM64 APK packaging, the immersive manifest, and packaged OpenXR loader. It did not run the APK on a headset or prove projection presentation.
 - [MyVR Pages Preview #5](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47968844630) passed static artifact validation for the same authored site source. The Pages artifact has not been deployed.
@@ -38,7 +39,7 @@ The page is an **arrival bay / evidence console**, not a simulated headset. It u
 
 This browser preview does not connect to a headset, run FSM_COS or FSM_Execution, resolve canonical Experience artifacts, display live OpenXR telemetry, render live Renderer/Visualize output, submit a projection layer, or prove physical Quest compatibility.
 
-The Android source now does execute runtime-paced OpenXR frames and locate primary-stereo views, but it submits empty frames with zero layers. The activity still displays diagnostic status text; it is not yet the actual Moniker Experience.
+The Android source executes runtime-paced OpenXR frames and locates primary-stereo views, but it still does not enumerate/create native swapchains or submit projection layers. The new portable selection contract is not yet wired to Android runtime enumeration. Frames still submit zero layers. The activity displays diagnostic status text; it is not yet the actual Moniker Experience.
 
 ## Upstream gates
 
