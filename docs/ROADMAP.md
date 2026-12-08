@@ -2,9 +2,9 @@
 
 ## Phase 0 — Architecture and domain boundaries
 
-Define MyVR as the VR manifestation/host and align its contracts with Experiences, FSM_COS, FSM_Execution, Renderer, Visualize, AnyApp, WebApp, and the Quest runtime.
+**Status: architecture documented; upstream execution handoff remains open.**
 
-The execution path is:
+The intended application path is:
 
 ```text
 Experience manifest -> FSM_COS -> RuntimeAssembly
@@ -18,27 +18,47 @@ Experience manifest -> FSM_COS -> RuntimeAssembly
                                    MyVR
 ```
 
-FSM_COS composes; FSM_Execution executes composed work; the host connects it to its environment. The typed RuntimeAssembly handoff is tracked in [FSM_Execution #23](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/issues/23) and is not yet proven in MyVR.
+FSM_COS composes; FSM_Execution executes composed work through its supported contract; the host connects it to its environment. The typed RuntimeAssembly handoff is tracked in [FSM_Execution #23](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/issues/23) and is not yet proven in MyVR.
 
-## Phase 1 — Device and host skeleton
+## Phase 1 — Portable core and device-session bootstrap
 
-Establish the client project, detect VR/runtime capabilities, expose a minimal capability model, create a testable session state machine, and establish a semantic-to-VR boundary. Keep Android/OpenXR/Vulkan APIs behind MyVR-owned adapters.
+**Status: implemented foundation; host lifecycle unification still required.**
+
+Present on `development`:
+
+- [x] Portable .NET 8 core project and deterministic test project.
+- [x] Immutable Experience identity value contract, separate from MyVR session identity.
+- [x] Explicit host-independent session lifecycle and invalid-transition rejection.
+- [x] Device capability snapshot and runtime-adapter seam.
+- [x] Tested portable DeviceSessionLifecycleBridge.
+- [x] Separate .NET 10 Android ARM64 Quest host candidate.
+- [x] Khronos Android OpenXR loader initialization, HMD system selection, runtime-selected Vulkan device, and OpenXR session creation.
+- [x] Android/OpenXR lifecycle event pump, READY/resume gating, STOPPING handling, and ordered teardown.
+- [x] Core CI and Android APK build/package workflows.
+
+Still required in this phase:
+
+- [ ] Make the Android activity consume the portable lifecycle contract rather than maintaining a parallel lifecycle state model.
+- [ ] Add production device capability reporting and runtime-loss/reconnect integration coverage.
+- [ ] Verify the Android host against the actual target runtime before calling the bootstrap physically compatible.
+
+The current Android UI is diagnostic text. No rendered Experience is claimed.
 
 ## Phase 2 — Shared runtime handoff
 
 Consume the canonical RuntimeAssembly contract from FSM_COS and the typed execution contract from FSM_Execution through a MyVR host adapter. Verify that the host can provide required capabilities, start/observe/cancel execution, and report terminal outcomes without taking ownership of the shared execution engine.
 
-This phase must be implemented and tested, not represented by documentation alone.
+This phase must be implemented and tested, not represented by documentation alone. See [FSM_Execution #23](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/issues/23).
 
 ## Phase 3 — Canonical Experience selection
 
-Resolve Experience 0 (Workshop Moniker) and the distinct Workshop Experience through the Experiences publication/resolution contract. Validate immutable identity and declared capability requirements. Do not invent IDs, versions, or content hashes.
+Resolve Experience 0 (Workshop Moniker) and the distinct Workshop Experience through the Experiences publication/resolution contract. Validate immutable identity and declared capability requirements. Do not invent IDs, versions, or content hashes. See [Experiences #74](https://github.com/TrentBest/TheSingularityWorkshop.Experiences/issues/74).
 
 ## Phase 4 — First immersive Experience
 
 Open Experience 0 by default, render the actual authored Moniker Experience, and provide an explicit transition into the distinct Workshop Experience. The Moniker is not a disposable splash screen or generic placeholder.
 
-## Phase 5 — Quest runtime and rendering
+## Phase 5 — Quest rendering pipeline
 
 Implement runtime-selected stereo view configuration, swapchain creation, lifecycle-correct OpenXR frame loop, Vulkan rendering, projection submission, error-path resource cleanup, and Android pause/resume/session-loss recovery.
 

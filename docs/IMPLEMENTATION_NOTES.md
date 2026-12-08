@@ -2,6 +2,49 @@
 
 These notes separate intended architecture from source-proven behavior. A diagram or roadmap item is not evidence that an integration exists.
 
+## Source-integrated baseline
+
+The first implementation slice is now present on `development`:
+
+- `src/MyVR.Core` targets .NET 8 and contains immutable Experience identity values, a distinct MyVR session identity, a portable immersive-session state machine, device-capability snapshots, and a runtime-adapter capability seam.
+- `tests/MyVR.Core.Tests` exercises identity validation, capability behavior, lifecycle transitions, suspend/resume, disconnect/reconnect, and the portable lifecycle bridge.
+- `src/MyVR.Quest2.Android` is a separate .NET 10 Android ARM64 application. Android/OpenXR/Vulkan types remain outside the portable core.
+- `.github/workflows/ci.yml` builds and tests the portable core.
+- `.github/workflows/quest2-android.yml` builds the Android host, publishes a signed ARM64 APK, checks that the Khronos OpenXR loader is packaged, and uploads the APK artifact.
+
+### What the Android host currently does
+
+The Android activity:
+
+1. Loads the Khronos Android OpenXR loader and initializes it with the JavaVM and Activity context.
+2. Enumerates extensions and requires Android instance creation and Vulkan enable2.
+3. Creates an OpenXR instance and selects the HMD system.
+4. Queries the runtime's Vulkan API requirements.
+5. Uses the OpenXR Vulkan enable2 path to obtain the runtime-selected physical device and create the Vulkan device/graphics queue.
+6. Creates an OpenXR session with the negotiated Vulkan graphics binding.
+7. Pumps OpenXR session events, gates `xrBeginSession` on both READY and Android resume, handles STOPPING and terminal session events, and performs ordered teardown.
+
+The current activity still displays a diagnostic Android `TextView`. This is a loader/device/session bootstrap, not the first visible Workshop Experience.
+
+### Explicit host/core gap
+
+`DeviceSessionLifecycleBridge` is covered by portable tests, but `MainActivity` currently maintains its own Activity/OpenXR lifecycle flags and does not consume that bridge. The bridge is therefore a tested portable model, not yet the Android host's source of truth. Reconcile this before expanding lifecycle behavior so the host does not maintain two competing state machines.
+
+The current core identity type validates supplied values; it does not resolve or authenticate a canonical published Experience artifact. The Android host does not yet resolve Experience 0 or select it at startup.
+
+## Not implemented yet
+
+The current source does **not** implement:
+
+- OpenXR primary-stereo view enumeration or stereo swapchain creation.
+- `xrWaitFrame`, `xrBeginFrame`, located stereo views, swapchain acquire/wait/release, projection-layer construction, or `xrEndFrame`.
+- A Vulkan graphics pipeline targeting OpenXR-owned swapchain images.
+- Borrowed host-owned Vulkan context support in Visualize, resource upload from Renderer/Visualize contracts, or a live Renderer-driven scene.
+- Controller/hand tracking, input mapping, haptics, or spatial audio.
+- Canonical Experience artifact resolution, Experience 0 default selection, or the Moniker → Workshop Experience transition.
+- The typed `RuntimeAssembly` → FSM_Execution handoff; this remains an upstream contract gap in [FSM_Execution #23](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/issues/23).
+- A production MyVR-to-AnyApp delegation bridge. AnyApp remains optional and must not be required for Moniker startup.
+
 ## Dependency and handoff direction
 
 ```text
@@ -28,18 +71,10 @@ Experience definition / manifest + configuration
 ```
 
 - FSM_COS owns composition and returns `RuntimeAssembly`.
-- The host receives the assembly and supplies the environment-specific capabilities/adapters.
-- FSM_Execution owns the shared execution lifecycle and orchestration of composed work through explicit supported contracts.
+- The host receives the assembly and supplies environment-specific capabilities/adapters.
+- FSM_Execution owns shared execution lifecycle and orchestration through its supported contracts.
 - MyVR owns the VR host, device lifecycle, OpenXR frame loop, presentation, and immediate device interaction.
-- The typed `RuntimeAssembly` handoff is not yet implemented in FSM_Execution; track it through [FSM_Execution issue #23](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/issues/23).
-
-MyVR must not make upstream packages depend on Android, OpenXR, Vulkan, or a specific headset SDK.
-
-## Execution and frame scheduling
-
-Do not implement a second shared workflow runner in MyVR. Use FSM_Execution for supported composed-runtime execution and lifecycle once the typed handoff is available.
-
-Do not move the OpenXR frame scheduler into FSM_Execution. MyVR owns `xrWaitFrame`, `xrBeginFrame`, view location, swapchain image acquire/wait/release, projection submission, and `xrEndFrame`. Shared execution must cooperate with this host-owned real-time boundary without blocking pose response or missing the frame budget.
+- The typed `RuntimeAssembly` handoff is not yet implemented in FSM_Execution; track it through [FSM_Execution #23](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/issues/23).
 
 ## Rendering ownership
 
@@ -48,24 +83,28 @@ Do not move the OpenXR frame scheduler into FSM_Execution. MyVR owns `xrWaitFram
 - MyVR owns the OpenXR-negotiated Vulkan context, swapchain integration, device-specific resource lifetime, and presentation.
 - Do not create a parallel geometry/material registry in MyVR.
 - Do not assume copying Renderer resource IDs supplies geometry/material bytes or GPU resources.
-- A Vulkan backend must be able to borrow the OpenXR host's negotiated instance/device/queue without destroying host-owned objects. It must implement real resource allocation/upload/command submission and integrate OpenXR swapchain images before MyVR can claim rendering works.
+- Visualize's current Vulkan adapter creates its own device. OpenXR requires the Vulkan device negotiated for its session. A borrowed-context mode, explicit ownership/synchronization contract, real resource upload/submission, and swapchain interop must be proven before claiming headset rendering.
 
 ## First end-to-end Experience
 
 The first visitor journey is two distinct canonical Experiences:
-1. Experience 0 — Workshop Moniker, the initial arrival/identity threshold.
-2. Workshop Experience — the distinct creative home and parent-ecosystem admission/publication authority.
+
+1. **Experience 0 — Workshop Moniker:** initial arrival and identity threshold.
+2. **Workshop Experience:** distinct creative home and parent-ecosystem admission/publication authority.
 
 Resolve both identities and immutable artifacts through Experiences contracts. Do not invent BundleId, version, content hash, or substitute a Git blob SHA. MyVR presents the Moniker first, then provides an explicit transition to the Workshop Experience. Running an Experience does not grant parent-ecosystem publication rights.
 
+The identity/artifact contract is tracked by [Experiences #74](https://github.com/TrentBest/TheSingularityWorkshop.Experiences/issues/74).
+
 ## Verification sequence
 
-1. Host-independent tests for Experience identity validation, runtime handoff contract, lifecycle transitions, cancellation, stereo projection data, frame-state transitions, and swapchain image ownership.
-2. Integration tests using the real FSM_COS RuntimeAssembly and the FSM_Execution contract once the typed handoff is implemented.
-3. Android/OpenXR host tests for lifecycle, view configuration, swapchain selection, frame submission, and error-path cleanup.
-4. Renderer → Visualize → borrowed Vulkan context/resource path tests, including real resource upload and presentation-target interop.
-5. Shader/asset packaging checks for the Moniker Experience.
-6. Desktop/headless harness exercising as much of the frame/render/delegation path as possible.
-7. Physical Quest runtime compatibility and visual confirmation as the final gate.
+1. Exact-commit core build/test and Android APK build/package checks.
+2. Host-independent tests for Experience identity validation, stereo projection data, frame-state transitions, swapchain selection, and resource-lifetime rules.
+3. Integration tests using real FSM_COS RuntimeAssembly and FSM_Execution contracts once the typed handoff exists.
+4. Android/OpenXR host tests for lifecycle, view configuration, swapchain selection, frame submission, and error-path cleanup.
+5. Renderer → Visualize → borrowed Vulkan context/resource path tests, including real resource upload and presentation-target interop.
+6. Shader/asset packaging checks for the authored Moniker Experience.
+7. Desktop/headless harness exercising as much of the frame/render path as the platform allows.
+8. Physical Quest runtime compatibility and visual confirmation as the final gate.
 
-Android APK build/package evidence is not proof of frame submission or physical-device compatibility.
+Android APK build/package evidence is not proof of OpenXR frame submission or physical-device compatibility.

@@ -7,7 +7,7 @@
 
 MyVR is the Workshop's immersive host: the same canonical Experience can be presented spatially without MyVR becoming the owner of Experience identity, story, composition, or shared execution.
 
-The page is an **arrival bay / evidence console**, not a simulated headset. It uses a silent five-beat introduction (threshold, identity, composition, presentation, invitation), followed by an explorable evidence console. This is a deliberate domain-specific instrument-panel model rather than generic FPS/RPG movement. The external Moniker SVG is illustrative visual source material, not live Renderer/Visualize output.
+The page is an **arrival bay / evidence console**, not a simulated headset. It uses a silent five-beat introduction (threshold, identity, composition, presentation, invitation), followed by an explorable evidence console. The external Moniker SVG is illustrative visual source material, not live Renderer/Visualize output.
 
 ## Interaction and accessibility
 
@@ -26,16 +26,16 @@ The page is an **arrival bay / evidence console**, not a simulated headset. It u
 4. **Presentation:** FSM_Execution owns shared execution; MyVR owns the OpenXR frame/device boundary.
 5. **Invitation:** Moniker threshold leads to the distinct Workshop Experience destination.
 
-## Evidence shown
+## Source and validation evidence
 
-- MyVR development baseline: `7807a33cb328f40a2d2392daff76e0bbe2e96dcd` (documentation-only).
-- PR #39 exact-head MyVR CI: [run 223](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47268685721), passed.
-- PR #39 exact-head Quest 2 Android Host: [run 172](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47268685724), passed. This is build/package evidence, not physical Quest rendering.
-- Development Sith Policy: [run 97](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47690986899), passed at the development SHA.
+- Source-integrated core/Quest host bootstrap commit: [2e732638](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/2e732638652d5e7638fede2e801fdc25d538ea0b).
+- The imported source files are the reviewed core/Android bootstrap candidate from PR #38. Its original exact-head core and Android build/package runs passed at [MyVR CI #46823911055](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/46823911055) and [Quest 2 Android Host #46823911086](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/46823911086). Those runs validate the candidate head, not the new development commit; exact-development validation is required separately.
+- The development branch now has dedicated core and Android-host workflows. The Android workflow must run on development so the APK is checked at the exact source revision before device time is considered.
+- The Sith Policy branch inventory remains a separate governance gate; a warning-only development run is not a compliant result.
 
 ## Explicit non-claims
 
-This browser preview does not connect to a headset, run FSM_COS or FSM_Execution, resolve canonical Experience artifacts, submit OpenXR frames, render through the OpenXR-owned Vulkan device, or prove physical Quest compatibility. It is not a replacement for the actual Moniker Experience.
+This browser preview does not connect to a headset, run FSM_COS or FSM_Execution, resolve canonical Experience artifacts, submit OpenXR frames, render through the OpenXR-owned Vulkan device, or prove physical Quest compatibility. The source-integrated Android host is still a diagnostic loader/session bootstrap; it is not yet the actual Moniker Experience.
 
 ## Upstream gates
 

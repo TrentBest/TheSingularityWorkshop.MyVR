@@ -3,6 +3,7 @@ name: Quest 2 Android Host
 on:
   push:
     branches:
+      - development
       - 'feature/**'
   pull_request:
   workflow_dispatch:
