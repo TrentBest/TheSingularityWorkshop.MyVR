@@ -35,6 +35,8 @@ FSM_COS composes; FSM_Execution executes composed work through its supported con
 - [x] Runtime-paced `xrWaitFrame` / `xrBeginFrame` / `xrEndFrame` cadence with empty (zero-layer) frame submission.
 - [x] Primary-stereo `xrLocateViews` for renderable frames, validating two eye poses and preserving asymmetric FOV in portable SDK-neutral values.
 - [x] Portable stereo frame/image lifecycle guard and deterministic tests.
+- [x] Host-independent primary-stereo view-configuration validation and common swapchain format/dimension/sample selection contract.
+- [ ] Enumerate native runtime view configurations and swapchain formats in the Android host, then apply the portable selection contract.
 - [x] Core CI and Android APK build/package workflows.
 
 Still required in this phase:
