@@ -28,16 +28,17 @@ The page is an **arrival bay / evidence console**, not a simulated headset. It u
 
 ## Source and validation evidence
 
-- Current source-integrated revision: [`c2bcf987`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/c2bcf987249a3648b3d2a71152002674b1de6eff).
-- [MyVR CI #47954186917](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47954186917) passed the portable .NET 8 core build/tests at that exact development SHA.
-- [Quest 2 Android Host #47954186896](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47954186896) passed at that exact development SHA: Android restore/build, signed ARM64 APK publication, OpenXR loader package verification, and artifact upload.
-- APK artifact: `myvr-quest2-android-arm64-apk`, 5,612,002 bytes; SHA-256 `a3836a713a0fc334b5225f375b0a258fb17c8b04c1c10555fb60d6a2b4c97d40`; expires 2026-12-15.
+- Current source-integrated revision: [`a9d1490`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/a9d1490987c853300df2b74a16c4b6dc16ce2af1).
+- [MyVR CI #247](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47959955552) and [Quest 2 Android Host #195](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47959955604) passed at that exact development SHA.
+- These workflows validate core tests/build and Android ARM64 build/package/manifest/loader checks. They do not run the APK on a headset or prove projection presentation.
 - [MyVR Pages Preview #47953078552](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47953078552) passed static artifact validation at the prior revision containing the same site source. The Pages artifact has not been deployed.
-- The Sith Policy branch inventory remains a separate governance gate; a warning-only development run is not a compliant result.
+- The Sith Policy workflow at the current SHA completed, but branch inventory compliance remains a separate governance gate.
 
 ## Explicit non-claims
 
-This browser preview does not connect to a headset, run FSM_COS or FSM_Execution, resolve canonical Experience artifacts, submit OpenXR frames, render through the OpenXR-owned Vulkan device, or prove physical Quest compatibility. The source-integrated Android host is still a diagnostic loader/session bootstrap; it is not yet the actual Moniker Experience.
+This browser preview does not connect to a headset, run FSM_COS or FSM_Execution, resolve canonical Experience artifacts, display live OpenXR telemetry, render live Renderer/Visualize output, submit a projection layer, or prove physical Quest compatibility.
+
+The Android source now does execute runtime-paced OpenXR frames and locate primary-stereo views, but it submits empty frames with zero layers. The activity still displays diagnostic status text; it is not yet the actual Moniker Experience.
 
 ## Upstream gates
 
