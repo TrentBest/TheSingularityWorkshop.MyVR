@@ -78,7 +78,7 @@ public readonly record struct ImmersiveViewConfiguration
 }
 
 /// <summary>
-/// A validated, API-neutral choice for one two-layer primary-stereo swapchain.
+/// A validated, API-neutral choice applied to one single-layer swapchain per primary-stereo eye.
 /// FormatId is an opaque host/runtime token; it is not a graphics SDK enum.
 /// </summary>
 public readonly record struct ImmersiveSwapchainSelection
@@ -172,7 +172,7 @@ public readonly record struct ImmersiveSwapchainSelection
             selectedFormat,
             width,
             height,
-            arraySize: 2,
+            arraySize: 1,
             sampleCount: sampleCount);
     }
 }
