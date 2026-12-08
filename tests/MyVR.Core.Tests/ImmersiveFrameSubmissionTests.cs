@@ -21,7 +21,6 @@ public sealed class ImmersiveFrameSubmissionTests
     {
         var frame = new ImmersiveFrameSubmission(123456789, shouldRender: true);
         frame.Begin();
-        Assert.Throws<ArgumentOutOfRangeException>(() => frame.LocateStereoViews(CreateStereoViews()[..1]));
         var views = CreateStereoViews();
         frame.LocateStereoViews(views[0], views[1]);
 
@@ -137,7 +136,8 @@ public sealed class ImmersiveFrameSubmissionTests
         var frame = new ImmersiveFrameSubmission(42, shouldRender: false);
         frame.Begin();
 
-        Assert.Throws<InvalidOperationException>(() => frame.LocateStereoViews(CreateStereoViews()));
+        var views = CreateStereoViews();
+        Assert.Throws<InvalidOperationException>(() => frame.LocateStereoViews(views[0], views[1]));
         Assert.Throws<InvalidOperationException>(() => frame.AcquireSwapchainImage(0, 0));
     }
 
@@ -188,7 +188,8 @@ public sealed class ImmersiveFrameSubmissionTests
     {
         var frame = new ImmersiveFrameSubmission(99, shouldRender: true);
         frame.Begin();
-        frame.LocateStereoViews(CreateStereoViews());
+        var views = CreateStereoViews();
+        frame.LocateStereoViews(views[0], views[1]);
         return frame;
     }
 }
