@@ -28,9 +28,11 @@ The page is an **arrival bay / evidence console**, not a simulated headset. It u
 
 ## Source and validation evidence
 
-- Source-integrated core/Quest host bootstrap commit: [2e732638](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/2e732638652d5e7638fede2e801fdc25d538ea0b).
-- The imported source files are the reviewed core/Android bootstrap candidate from PR #38. Its original exact-head core and Android build/package runs passed at [MyVR CI #46823911055](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/46823911055) and [Quest 2 Android Host #46823911086](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/46823911086). Those runs validate the candidate head, not the new development commit; exact-development validation is required separately.
-- The development branch now has dedicated core and Android-host workflows. The Android workflow must run on development so the APK is checked at the exact source revision before device time is considered.
+- Current source-integrated revision: [`c2bcf987`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/c2bcf987249a3648b3d2a71152002674b1de6eff).
+- [MyVR CI #47954186917](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47954186917) passed the portable .NET 8 core build/tests at that exact development SHA.
+- [Quest 2 Android Host #47954186896](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47954186896) passed at that exact development SHA: Android restore/build, signed ARM64 APK publication, OpenXR loader package verification, and artifact upload.
+- APK artifact: `myvr-quest2-android-arm64-apk`, 5,612,002 bytes; SHA-256 `a3836a713a0fc334b5225f375b0a258fb17c8b04c1c10555fb60d6a2b4c97d40`; expires 2026-12-15.
+- [MyVR Pages Preview #47953078552](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47953078552) passed static artifact validation at the prior revision containing the same site source. The Pages artifact has not been deployed.
 - The Sith Policy branch inventory remains a separate governance gate; a warning-only development run is not a compliant result.
 
 ## Explicit non-claims

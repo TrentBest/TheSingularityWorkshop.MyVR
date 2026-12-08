@@ -109,4 +109,15 @@ The identity/artifact contract is tracked by [Experiences #74](https://github.co
 7. Desktop/headless harness exercising as much of the frame/render path as the platform allows.
 8. Physical Quest runtime compatibility and visual confirmation as the final gate.
 
+## Latest exact-development evidence
+
+At development revision [`c2bcf98`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/c2bcf987249a3648b3d2a71152002674b1de6eff):
+
+- [MyVR CI #47954186917](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47954186917) passed the .NET 8 core restore/build/test workflow.
+- [Quest 2 Android Host #47954186896](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47954186896) passed Android restore/build, signed ARM64 APK publication, packaged OpenXR loader verification, and artifact upload.
+- Artifact: `myvr-quest2-android-arm64-apk`, 5,612,002 bytes, SHA-256 `a3836a713a0fc334b5225f375b0a258fb17c8b04c1c10555fb60d6a2b4c97d40`, retained until 2026-12-15.
+- [MyVR Pages Preview #47953078552](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47953078552) passed the static preview checks at the previous source revision; no Pages deployment was performed.
+
+These are exact-development software/package results for the code baseline. They do not prove installation or launch on a physical Quest, OpenXR frame submission, projection presentation, or visible Moniker rendering.
+
 Android APK build/package evidence is not proof of OpenXR frame submission or physical-device compatibility.

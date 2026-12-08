@@ -48,10 +48,16 @@ The device runtime session is independent of Experience identity; canonical Expe
 
 ## CI evidence
 
-The repository workflows now separate:
+The repository workflows separate:
 
 - .NET 8 portable-core restore/build/test.
 - .NET 10 Android ARM64 restore/build, signed APK publication, native OpenXR loader presence check, and APK artifact upload.
+
+Latest exact-development result at [`c2bcf98`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/c2bcf987249a3648b3d2a71152002674b1de6eff):
+
+- [Core CI #47954186917](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47954186917) passed.
+- [Quest 2 Android Host #47954186896](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47954186896) passed restore/build, signed ARM64 APK publication, packaged OpenXR loader verification, and artifact upload.
+- Artifact `myvr-quest2-android-arm64-apk`: 5,612,002 bytes; SHA-256 `a3836a713a0fc334b5225f375b0a258fb17c8b04c1c10555fb60d6a2b4c97d40`; expires 2026-12-15.
 
 A passing CI run proves only that the tested source builds, its portable tests pass, and the expected native loader is packaged. It does not prove installation, launch, runtime extension support, Vulkan session compatibility, frame submission, or visual output on a physical Quest 2.
 

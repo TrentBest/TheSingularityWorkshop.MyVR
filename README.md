@@ -87,7 +87,7 @@ The workflow validates and uploads a review artifact only. It does **not** deplo
 - [Implementation Notes](docs/IMPLEMENTATION_NOTES.md)
 - [Roadmap](docs/ROADMAP.md)
 
-The Quest software baseline is not a physical-device certification. Passing Android compilation or APK packaging does not prove that the Quest runtime launches the application, submits an OpenXR frame, or visibly renders the Moniker.
+The exact `development` revision `c2bcf987249a3648b3d2a71152002674b1de6eff` passes the portable core build/tests and the Android ARM64 signed-APK build/package workflow. This is software/package evidence, not physical-device certification: it does not prove that Quest runtime launches the application, submits an OpenXR frame, or visibly renders the Moniker.
 
 ---
 
