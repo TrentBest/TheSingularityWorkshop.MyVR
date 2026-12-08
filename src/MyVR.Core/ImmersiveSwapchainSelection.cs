@@ -14,6 +14,18 @@ public readonly record struct ImmersiveViewConfiguration
     public uint RecommendedSwapchainSampleCount { get; }
     public uint MaxSwapchainSampleCount { get; }
 
+    public bool IsValid =>
+        EyeIndex is 0 or 1 &&
+        RecommendedImageRectWidth > 0 &&
+        MaxImageRectWidth > 0 &&
+        RecommendedImageRectWidth <= MaxImageRectWidth &&
+        RecommendedImageRectHeight > 0 &&
+        MaxImageRectHeight > 0 &&
+        RecommendedImageRectHeight <= MaxImageRectHeight &&
+        RecommendedSwapchainSampleCount > 0 &&
+        MaxSwapchainSampleCount > 0 &&
+        RecommendedSwapchainSampleCount <= MaxSwapchainSampleCount;
+
     public ImmersiveViewConfiguration(
         int eyeIndex,
         uint recommendedImageRectWidth,
@@ -104,7 +116,11 @@ public readonly record struct ImmersiveSwapchainSelection
         ArgumentNullException.ThrowIfNull(supportedFormatIds);
         ArgumentNullException.ThrowIfNull(preferredFormatIds);
 
-        if (views.Count != 2 || views[0].EyeIndex != 0 || views[1].EyeIndex != 1)
+        if (views.Count != 2 ||
+            views[0].EyeIndex != 0 ||
+            views[1].EyeIndex != 1 ||
+            !views[0].IsValid ||
+            !views[1].IsValid)
         {
             throw new ArgumentException(
                 "Exactly two runtime view configurations are required in left-eye, right-eye order.",
@@ -157,6 +173,6 @@ public readonly record struct ImmersiveSwapchainSelection
             width,
             height,
             arraySize: 2,
-            sampleCount);
+            sampleCount: sampleCount);
     }
 }
