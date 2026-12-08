@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using System.Collections.Concurrent;
 using System.Text;
 using Android.App;
 using Android.Content;
@@ -69,12 +70,16 @@ public sealed class MainActivity : Activity
     private ulong _vulkanMinApiVersion;
     private ulong _vulkanMaxApiVersion;
     private bool _hasInstance;
+    private HandlerThread? _eventThread;
     private Handler? _eventHandler;
     private Java.Lang.Runnable? _eventPump;
+    private readonly ConcurrentQueue<HostLifecycleSignal> _lifecycleSignals = new();
     private bool _isSessionRunning;
-    private bool _isResumed;
+    private volatile bool _isResumed;
     private SessionState? _sessionState;
-    private bool _stopEventPump;
+    private volatile bool _stopEventPump;
+    private bool _nativeResourcesReleased;
+    private bool _framePacingStarted;
     private bool _isDestroyed;
     private DeviceSessionLifecycleBridge? _sessionLifecycle;
 
@@ -123,12 +128,9 @@ public sealed class MainActivity : Activity
     {
         base.OnResume();
         _isResumed = true;
-        _sessionLifecycle?.HostResumed();
+        _lifecycleSignals.Enqueue(HostLifecycleSignal.Resumed);
+        WakeOpenXrEventPump();
         Log.Info(LogTag, "Android activity resumed.");
-
-        // READY can arrive before the Activity receives its first OnResume.
-        // Defer xrBeginSession until both conditions are true.
-        TryBeginSession();
     }
 
     protected override void OnPause()
@@ -136,7 +138,8 @@ public sealed class MainActivity : Activity
         // The runtime is responsible for transitioning the OpenXR session to
         // STOPPING. End the session only when that event is received.
         _isResumed = false;
-        _sessionLifecycle?.HostPaused();
+        _lifecycleSignals.Enqueue(HostLifecycleSignal.Paused);
+        WakeOpenXrEventPump();
         Log.Info(LogTag, "Android activity paused; awaiting the runtime STOPPING event.");
         base.OnPause();
     }
@@ -145,8 +148,11 @@ public sealed class MainActivity : Activity
     {
         _isDestroyed = true;
         _isResumed = false;
-        StopOpenXrEventPump();
-        ReleaseOpenXr();
+        var eventThreadStopped = StopOpenXrEventPump();
+        if (eventThreadStopped && !_nativeResourcesReleased)
+        {
+            ReleaseOpenXr();
+        }
         Log.Info(LogTag, "Android activity destroyed.");
         base.OnDestroy();
     }
@@ -434,33 +440,94 @@ public sealed class MainActivity : Activity
 
     private void StartOpenXrEventPump()
     {
-        _eventHandler = new Handler(Looper.MainLooper!);
+        // OpenXR event polling and frame pacing must not block Android's UI thread.
+        // Activity lifecycle callbacks are serialized onto this same XR looper.
+        _eventThread = new HandlerThread("MyVR.OpenXR");
+        _eventThread.Start();
+        _eventHandler = new Handler(_eventThread.Looper!);
         _eventPump = new Java.Lang.Runnable(PollOpenXrEvents);
         _eventHandler.Post(_eventPump);
     }
 
-    private void StopOpenXrEventPump()
+    private void WakeOpenXrEventPump()
     {
+        if (_eventHandler is null || _eventPump is null || _stopEventPump)
+        {
+            return;
+        }
+
+        _eventHandler.RemoveCallbacks(_eventPump);
+        _eventHandler.Post(_eventPump);
+    }
+
+    private bool StopOpenXrEventPump()
+    {
+        _stopEventPump = true;
+
         if (_eventHandler is not null && _eventPump is not null)
         {
             _eventHandler.RemoveCallbacks(_eventPump);
-            _eventPump.Dispose();
-            _eventPump = null;
         }
 
+        _eventThread?.QuitSafely();
+        if (_eventThread is not null)
+        {
+            _eventThread.Join(5000);
+            if (_eventThread.IsAlive)
+            {
+                Log.Error(LogTag, "OpenXR worker did not stop within five seconds; native handles will not be destroyed while it may still be in use.");
+                return false;
+            }
+        }
+
+        _eventPump?.Dispose();
+        _eventPump = null;
         _eventHandler?.Dispose();
         _eventHandler = null;
+        _eventThread?.Dispose();
+        _eventThread = null;
+        return true;
+    }
+
+    private void DrainLifecycleSignals()
+    {
+        while (_lifecycleSignals.TryDequeue(out var signal))
+        {
+            if (signal == HostLifecycleSignal.Resumed)
+            {
+                _sessionLifecycle?.HostResumed();
+                // READY may have arrived before the first Activity resume.
+                TryBeginSession();
+            }
+            else
+            {
+                _sessionLifecycle?.HostPaused();
+            }
+        }
+    }
+
+    private enum HostLifecycleSignal
+    {
+        Resumed,
+        Paused
     }
 
     private unsafe void PollOpenXrEvents()
     {
         if (_isDestroyed || _stopEventPump || _openXr is null || !_hasInstance || !_hasSession)
         {
+            if (_isDestroyed && !_nativeResourcesReleased)
+            {
+                ReleaseOpenXr();
+            }
+
             return;
         }
 
         try
         {
+            DrainLifecycleSignals();
+
             while (true)
             {
                 var eventData = new EventDataBuffer();
@@ -493,17 +560,46 @@ public sealed class MainActivity : Activity
             Log.Error(LogTag, $"OpenXR event processing failed: {exception}");
             SetStatus($"OpenXR event processing failed.\n\n{exception}");
 
-            // A failed event poll or lifecycle operation leaves the native XR
-            // state uncertain. Close the Activity so OnDestroy runs the normal
-            // ordered teardown instead of leaving a live session without polling.
-            StopOpenXrEventPump();
-            Finish();
+            // A failed event poll or lifecycle operation leaves native XR
+            // state uncertain. Stop this worker and let Activity teardown join
+            // it before destroying any OpenXR/Vulkan handles.
+            _stopEventPump = true;
+            RunOnUiThread(() => Finish());
             return;
         }
 
-        if (!_isDestroyed && _eventHandler is not null && _eventPump is not null)
+        if (_isDestroyed)
         {
-            _eventHandler.PostDelayed(_eventPump, 16);
+            if (!_nativeResourcesReleased)
+            {
+                ReleaseOpenXr();
+            }
+
+            return;
+        }
+
+        if (_stopEventPump)
+        {
+            return;
+        }
+
+        if (_isSessionRunning)
+        {
+            SubmitDiagnosticFrame();
+        }
+
+        if (_eventHandler is not null && _eventPump is not null)
+        {
+            // xrWaitFrame paces a running session; poll again immediately after
+            // xrEndFrame. When not running, use a modest event-poll interval.
+            if (_isSessionRunning)
+            {
+                _eventHandler.Post(_eventPump);
+            }
+            else
+            {
+                _eventHandler.PostDelayed(_eventPump, 16);
+            }
         }
     }
 
@@ -541,11 +637,11 @@ public sealed class MainActivity : Activity
                 break;
 
             case SessionState.Focused:
-                SetStatus("OpenXR session focused. Frame submission is the next implementation gate.");
+                SetStatus("OpenXR session focused. Frame pacing is active; stereo projection is still pending.");
                 break;
 
             case SessionState.Visible:
-                SetStatus("OpenXR session visible. Frame submission is the next implementation gate.");
+                SetStatus("OpenXR session visible. Frame pacing is active; stereo projection is still pending.");
                 break;
 
             case SessionState.LossPending:
@@ -577,8 +673,70 @@ public sealed class MainActivity : Activity
             "xrBeginSession");
         _isSessionRunning = true;
         _sessionLifecycle?.RuntimeRunning();
-        SetStatus("OpenXR session running. Waiting for the first frame pipeline.");
+        SetStatus("OpenXR session running. Starting OpenXR frame pacing; no projection layer is submitted yet.");
         Log.Info(LogTag, "OpenXR session began while the Android Activity was resumed.");
+    }
+
+    private unsafe void SubmitDiagnosticFrame()
+    {
+        if (_openXr is null || !_hasSession || !_isSessionRunning)
+        {
+            return;
+        }
+
+        var waitInfo = new FrameWaitInfo { Type = StructureType.FrameWaitInfo };
+        var frameState = new FrameState { Type = StructureType.FrameState };
+        var waitResult = _openXr.WaitFrame(_session, &waitInfo, &frameState);
+        var waitDiscarded = waitResult == XrResult.FrameDiscarded;
+        if (!waitDiscarded)
+        {
+            EnsureSuccess(waitResult, "xrWaitFrame");
+        }
+
+        var beginInfo = new FrameBeginInfo { Type = StructureType.FrameBeginInfo };
+        var beginResult = _openXr.BeginFrame(_session, &beginInfo);
+        var beginDiscarded = beginResult == XrResult.FrameDiscarded;
+        if (!beginDiscarded)
+        {
+            EnsureSuccess(beginResult, "xrBeginFrame");
+        }
+
+        var shouldRender = !waitDiscarded &&
+                           !beginDiscarded &&
+                           frameState.ShouldRender != 0;
+        var frame = new ImmersiveFrameSubmission(
+            frameState.PredictedDisplayTime,
+            shouldRender);
+        frame.Begin();
+
+        // This first frame-pacing milestone deliberately submits no projection
+        // layer. It exercises the required wait/begin/end cadence without
+        // pretending that a swapchain or renderer exists yet.
+        if (shouldRender)
+        {
+            frame.Abort();
+        }
+        else
+        {
+            frame.Complete();
+        }
+
+        var endInfo = new FrameEndInfo
+        {
+            Type = StructureType.FrameEndInfo,
+            DisplayTime = frame.PredictedDisplayTime,
+            EnvironmentBlendMode = EnvironmentBlendMode.Opaque,
+            LayerCount = 0,
+            Layers = null
+        };
+        EnsureSuccess(_openXr.EndFrame(_session, &endInfo), "xrEndFrame");
+
+        if (!_framePacingStarted)
+        {
+            _framePacingStarted = true;
+            SetStatus("OpenXR frame pacing active. The runtime is accepting empty frames; stereo swapchain and projection rendering remain pending.");
+            Log.Info(LogTag, "OpenXR xrWaitFrame/xrBeginFrame/xrEndFrame cadence is active with no projection layer.");
+        }
     }
 
     private void HandleSessionLossPending()
@@ -721,13 +879,28 @@ public sealed class MainActivity : Activity
         }
 
         _javaVm = 0;
+        _nativeResourcesReleased = true;
     }
 
     private void SetStatus(string message)
     {
-        if (_status is not null)
+        if (_isDestroyed || _status is null)
+        {
+            return;
+        }
+
+        if (Looper.MyLooper() == Looper.MainLooper)
         {
             _status.Text = message;
+            return;
         }
+
+        RunOnUiThread(() =>
+        {
+            if (!_isDestroyed && _status is not null)
+            {
+                _status.Text = message;
+            }
+        });
     }
 }
