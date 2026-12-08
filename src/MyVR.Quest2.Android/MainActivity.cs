@@ -110,7 +110,7 @@ public sealed class MainActivity : Activity
         _status = new TextView(this)
         {
             TextSize = 18,
-            Text = "MyVR Quest 2 host bootstrap\nInitializing the OpenXR loader…"
+            Text = "MyVR Quest 2 host bootstrap\\nInitializing the OpenXR loader…"
         };
         _status.SetPadding(32, 32, 32, 32);
         SetContentView(_status);
@@ -125,12 +125,13 @@ public sealed class MainActivity : Activity
             _sessionLifecycle.RuntimeConnected();
             StartOpenXrEventPump();
             SetStatus(
-                $"OpenXR session created for HMD system 0x{_systemId:x}.\n" +
-                $"Vulkan API range: 0x{_vulkanMinApiVersion:x}–0x{_vulkanMaxApiVersion:x}.\n" +
-                $"Graphics queue family: {_queueFamilyIndex}.\n\n" +
-                "OpenXR event processing, frame pacing, and stereo view tracking are active.\n" +
-                "Swapchain images, projection-layer submission, Vulkan scene rendering, " +
-                "canonical Experience resolution, Workshop Moniker presentation, and controller input remain pending.");
+                $"OpenXR session created for HMD system 0x{_systemId:x}.\\n" +
+                $"Vulkan API range: 0x{_vulkanMinApiVersion:x}–0x{_vulkanMaxApiVersion:x}.\\n" +
+                $"Graphics queue family: {_queueFamilyIndex}.\\n\\n" +
+                "OpenXR event processing and device-session lifecycle tracking are active.\\n" +
+                "The runtime frame loop starts after READY and Android resume; stereo views are located on renderable frames.\\n" +
+                "Swapchain images, projection-layer submission, Vulkan scene rendering, canonical Experience resolution, " +
+                "Workshop Moniker presentation, and controller input remain pending.");
             Log.Info(
                 LogTag,
                 $"OpenXR session created. Vulkan graphics queue family: {_queueFamilyIndex}.");
@@ -138,7 +139,7 @@ public sealed class MainActivity : Activity
         catch (Exception exception)
         {
             SetStatus(
-                "Android host launched, but OpenXR initialization failed.\n\n" +
+                "Android host launched, but OpenXR initialization failed.\\n\\n" +
                 exception);
             Log.Error(LogTag, $"OpenXR initialization failed: {exception}");
             _sessionLifecycle?.RuntimeLost();
@@ -276,8 +277,8 @@ public sealed class MainActivity : Activity
             applicationVM: (void*)_javaVm,
             applicationActivity: (void*)Handle);
 
-        var androidExtensionBytes = Encoding.UTF8.GetBytes(AndroidCreateInstanceExtension + "\0");
-        var vulkanExtensionBytes = Encoding.UTF8.GetBytes(VulkanEnable2Extension + "\0");
+        var androidExtensionBytes = Encoding.UTF8.GetBytes(AndroidCreateInstanceExtension + "\\0");
+        var vulkanExtensionBytes = Encoding.UTF8.GetBytes(VulkanEnable2Extension + "\\0");
         fixed (byte* androidExtensionName = androidExtensionBytes)
         fixed (byte* vulkanExtensionName = vulkanExtensionBytes)
         {
@@ -335,8 +336,8 @@ public sealed class MainActivity : Activity
             throw new InvalidOperationException("vkGetInstanceProcAddr could not be resolved.");
         }
 
-        var appNameBytes = Encoding.UTF8.GetBytes("MyVR Quest 2 Host\0");
-        var engineNameBytes = Encoding.UTF8.GetBytes("The Singularity Workshop\0");
+        var appNameBytes = Encoding.UTF8.GetBytes("MyVR Quest 2 Host\\0");
+        var engineNameBytes = Encoding.UTF8.GetBytes("The Singularity Workshop\\0");
         fixed (byte* appName = appNameBytes)
         fixed (byte* engineName = engineNameBytes)
         {
@@ -616,7 +617,7 @@ public sealed class MainActivity : Activity
         catch (Exception exception)
         {
             Log.Error(LogTag, $"OpenXR event processing failed: {exception}");
-            SetStatus($"OpenXR event processing failed.\n\n{exception}");
+            SetStatus($"OpenXR event processing failed.\\n\\n{exception}");
 
             // A failed event poll or lifecycle operation leaves native XR
             // state uncertain. Stop this worker and let Activity teardown join
