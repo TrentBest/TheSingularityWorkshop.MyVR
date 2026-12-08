@@ -17,8 +17,8 @@ public sealed class ImmersiveFrameSubmissionTests
     {
         var frame = new ImmersiveFrameSubmission(123456789, shouldRender: true);
         frame.Begin();
-        Assert.Throws<ArgumentOutOfRangeException>(() => frame.LocateStereoViews(1));
-        frame.LocateStereoViews(2);
+        Assert.Throws<ArgumentOutOfRangeException>(() => frame.LocateStereoViews(CreateStereoViews()[..1]));
+        frame.LocateStereoViews(CreateStereoViews());
 
         frame.AcquireSwapchainImage(0, 3);
         frame.WaitSwapchainImage(0);
@@ -34,6 +34,30 @@ public sealed class ImmersiveFrameSubmissionTests
         Assert.True(frame.IsComplete);
         Assert.False(frame.IsAborted);
         Assert.True(frame.ProjectionLayerPrepared);
+    }
+
+    [Fact]
+    public void Frame_rejects_duplicate_or_reversed_eye_order()
+    {
+        var duplicate = CreateLocatedFrame();
+        var duplicateViews = CreateStereoViews();
+        duplicateViews[1] = duplicateViews[0];
+        var frame = new ImmersiveFrameSubmission(123, shouldRender: true);
+        frame.Begin();
+
+        Assert.Throws<ArgumentException>(() => frame.LocateStereoViews(duplicateViews));
+        Assert.Throws<ArgumentException>(() => frame.LocateStereoViews([CreateStereoViews()[1], CreateStereoViews()[0]]));
+    }
+
+    [Fact]
+    public void Frame_preserves_the_runtime_located_pose_and_fov_for_both_eyes()
+    {
+        var views = CreateStereoViews();
+        var frame = new ImmersiveFrameSubmission(123, shouldRender: true);
+        frame.Begin();
+        frame.LocateStereoViews(views);
+
+        Assert.Equal(views, frame.Views);
     }
 
     [Fact]
@@ -108,7 +132,7 @@ public sealed class ImmersiveFrameSubmissionTests
         var frame = new ImmersiveFrameSubmission(42, shouldRender: false);
         frame.Begin();
 
-        Assert.Throws<InvalidOperationException>(() => frame.LocateStereoViews(2));
+        Assert.Throws<InvalidOperationException>(() => frame.LocateStereoViews(CreateStereoViews()));
         Assert.Throws<InvalidOperationException>(() => frame.AcquireSwapchainImage(0, 0));
     }
 
@@ -141,11 +165,25 @@ public sealed class ImmersiveFrameSubmissionTests
         Assert.Throws<InvalidOperationException>(() => frame.Begin());
     }
 
+    private static ImmersiveView[] CreateStereoViews() =>
+    [
+        new ImmersiveView(
+            0,
+            new System.Numerics.Vector3(-0.032f, 1.65f, 0f),
+            System.Numerics.Quaternion.Identity,
+            new ImmersiveFieldOfView(-0.8f, 0.8f, 0.8f, -0.8f)),
+        new ImmersiveView(
+            1,
+            new System.Numerics.Vector3(0.032f, 1.65f, 0f),
+            System.Numerics.Quaternion.Identity,
+            new ImmersiveFieldOfView(-0.8f, 0.8f, 0.8f, -0.8f))
+    ];
+
     private static ImmersiveFrameSubmission CreateLocatedFrame()
     {
         var frame = new ImmersiveFrameSubmission(99, shouldRender: true);
         frame.Begin();
-        frame.LocateStereoViews(2);
+        frame.LocateStereoViews(CreateStereoViews());
         return frame;
     }
 }

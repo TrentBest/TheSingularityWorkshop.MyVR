@@ -10,7 +10,7 @@ public sealed class ImmersiveFrameSubmission
     private readonly HashSet<int> _waitedEyes = [];
     private readonly HashSet<int> _releasedEyes = [];
     private bool _begun;
-    private bool _stereoViewsLocated;
+    private ImmersiveView[]? _views;
     private bool _projectionLayerPrepared;
     private bool _completed;
 
@@ -19,6 +19,7 @@ public sealed class ImmersiveFrameSubmission
     public bool IsComplete => _completed;
     public bool IsAborted { get; private set; }
     public bool ProjectionLayerPrepared => _projectionLayerPrepared;
+    public IReadOnlyList<ImmersiveView> Views => _views ?? Array.Empty<ImmersiveView>();
 
     public ImmersiveFrameSubmission(long predictedDisplayTime, bool shouldRender)
     {
@@ -46,24 +47,32 @@ public sealed class ImmersiveFrameSubmission
     }
 
     /// <summary>Records that the runtime located exactly the two primary-stereo views for this frame.</summary>
-    public void LocateStereoViews(int viewCount)
+    public void LocateStereoViews(IReadOnlyList<ImmersiveView> views)
     {
+        ArgumentNullException.ThrowIfNull(views);
         EnsureBegun();
         EnsureShouldRender();
-        if (_stereoViewsLocated)
+        if (_views is not null)
         {
             throw new InvalidOperationException("Stereo views have already been located for this frame.");
         }
 
-        if (viewCount != 2)
+        if (views.Count != 2)
         {
             throw new ArgumentOutOfRangeException(
-                nameof(viewCount),
-                viewCount,
+                nameof(views),
+                views.Count,
                 "MyVR requires exactly two primary-stereo views.");
         }
 
-        _stereoViewsLocated = true;
+        if (views[0].EyeIndex != 0 || views[1].EyeIndex != 1)
+        {
+            throw new ArgumentException(
+                "Stereo views must be supplied in left-eye (0), right-eye (1) order.",
+                nameof(views));
+        }
+
+        _views = [views[0], views[1]];
     }
 
     /// <summary>Records acquisition of one eye's swapchain image.</summary>
@@ -149,7 +158,7 @@ public sealed class ImmersiveFrameSubmission
         }
 
         if (!ShouldRender &&
-            (_stereoViewsLocated || _acquiredImages.Count != 0 || _waitedEyes.Count != 0 ||
+            (_views is not null || _acquiredImages.Count != 0 || _waitedEyes.Count != 0 ||
              _releasedEyes.Count != 0 || _projectionLayerPrepared))
         {
             throw new InvalidOperationException(
