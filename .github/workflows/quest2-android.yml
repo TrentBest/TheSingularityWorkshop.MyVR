@@ -75,7 +75,17 @@ jobs:
           grep -Fq 'android.hardware.vr.headtracking' "$manifest"
           grep -Fq 'com.oculus.vr.focusaware' "$manifest"
           grep -Fq 'com.oculus.supportedDevices' "$manifest"
-          grep -Eq 'targetSdkVersion[^0-9]*34([^0-9]|$)' "$manifest"
+          grep -Fq 'android:value="quest2"' "$manifest"
+          grep -Fq 'android:minSdkVersion="29"' "$manifest"
+          grep -Fq 'android:targetSdkVersion="34"' "$manifest"
+          grep -Fq 'android:installLocation="auto"' "$manifest"
+          grep -Fq 'android:allowBackup="false"' "$manifest"
+          grep -Fq 'android:exported="true"' "$manifest"
+          grep -Fq 'android:excludeFromRecents="true"' "$manifest"
+          grep -Fq 'android:launchMode="2"' "$manifest"
+          grep -Fq 'android:screenOrientation="0"' "$manifest"
+          grep -Fq 'android:immersive="true"' "$manifest"
+          grep -Fq 'android:resizeableActivity="false"' "$manifest"
 
       - name: Verify packaged OpenXR loader
         shell: bash

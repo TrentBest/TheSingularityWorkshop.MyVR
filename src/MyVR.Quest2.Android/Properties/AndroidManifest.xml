@@ -6,7 +6,7 @@
       android:name="android.hardware.vr.headtracking"
       android:required="true"
       android:version="1" />
-  <application>
+  <application android:allowBackup="false">
     <meta-data
         android:name="com.oculus.supportedDevices"
         android:value="quest2" />
