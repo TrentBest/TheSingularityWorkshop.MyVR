@@ -458,9 +458,11 @@ public sealed class MainActivity : Activity
             }
         };
 
+        var appSpace = default(XrSpace);
         EnsureSuccess(
-            _openXr.CreateReferenceSpace(_session, &createInfo, &_appSpace),
+            _openXr.CreateReferenceSpace(_session, &createInfo, &appSpace),
             "xrCreateReferenceSpace(LOCAL)");
+        _appSpace = appSpace;
         _hasAppSpace = true;
     }
 
