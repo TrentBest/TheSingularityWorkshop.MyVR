@@ -15,7 +15,7 @@ public readonly record struct ImmersiveViewConfiguration
     public uint MaxSwapchainSampleCount { get; }
 
     public bool IsValid =>
-        EyeIndex is 0 or 1 &&
+        (EyeIndex is 0 or 1) &&
         RecommendedImageRectWidth > 0 &&
         MaxImageRectWidth > 0 &&
         RecommendedImageRectWidth <= MaxImageRectWidth &&
