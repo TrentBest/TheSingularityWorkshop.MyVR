@@ -1,6 +1,6 @@
 # Quest 2 Android host
 
-**Status:** source-integrated bootstrap candidate; physical Quest 2 compatibility is not yet verified.
+**Status:** source-integrated OpenXR session and empty-frame candidate; physical Quest 2 compatibility is not yet verified.
 
 ## Target and dependencies
 
@@ -10,7 +10,7 @@
 - Khronos `openxr_loader_for_android` AAR version 1.1.62.
 - Android, OpenXR, and Vulkan APIs remain in `src/MyVR.Quest2.Android`; they are not referenced by `src/MyVR.Core`.
 
-## Implemented host bootstrap
+## Implemented host path
 
 The Android activity currently:
 
@@ -18,59 +18,60 @@ The Android activity currently:
 2. Requires `XR_KHR_android_create_instance` and `XR_KHR_vulkan_enable2`.
 3. Creates the OpenXR instance and selects the head-mounted-display system.
 4. Queries the runtime's Vulkan API version requirements.
-5. Uses the OpenXR Vulkan enable2 extension to obtain the runtime-selected Vulkan physical device and create the logical device/graphics queue.
-6. Creates an OpenXR session with the negotiated Vulkan graphics binding.
-7. Processes OpenXR session-state events on the Android main looper. It starts only after both Android resume and OpenXR READY, ends on STOPPING, tracks visibility/focus and terminal loss/exit, and tears down acquired host resources in order.
+5. Uses OpenXR Vulkan enable2 to obtain the runtime-selected Vulkan physical device and create the logical device/graphics queue.
+6. Creates an OpenXR session with the negotiated Vulkan graphics binding and a LOCAL reference space.
+7. Processes OpenXR session-state events on a dedicated Android `HandlerThread`; it begins the session only after both Android resume and OpenXR READY, ends on STOPPING, tracks visibility/focus and terminal loss/exit, and tears down acquired host resources in order.
+8. Runs the OpenXR frame cadence on the XR worker while the session is running: `xrWaitFrame`, `xrBeginFrame`, and `xrEndFrame`. The event pump immediately schedules the next iteration after the runtime-paced frame; it uses a modest delayed poll while the session is not running.
+9. For renderable frames, calls `xrLocateViews` for `PRIMARY_STEREO` at the predicted display time in the LOCAL space, requires exactly two views and valid position/orientation flags, and copies each eye pose and asymmetric FOV into the portable `ImmersiveView` contract.
+10. Uses `ImmersiveFrameSubmission` to validate frame state and stereo-view ordering. The current diagnostic frame intentionally aborts its portable render-work path and ends the native OpenXR frame with zero layers.
 
-This is meaningful loader/device/session bootstrap code. It is not yet an immersive rendering host.
+The frame loop and stereo view acquisition are real source integrations, but the host still displays a diagnostic Android `TextView`; no visible Experience is rendered.
 
-## Not yet implemented
+## Current rendering boundary
 
-- Primary-stereo view configuration enumeration and view descriptors.
-- OpenXR swapchain format/dimension/sample selection and swapchain creation.
-- Frame pacing and submission: `xrWaitFrame`, `xrBeginFrame`, view location, swapchain acquire/wait/release, projection views/layer, and `xrEndFrame`.
-- Vulkan render pass/pipeline, shader loading, vertex/index/material resource upload, and drawing into OpenXR-owned swapchain images.
-- Renderer → Visualize resource resolution and a Visualize Vulkan backend that borrows the OpenXR-owned instance/device/queue.
-- Controller/hand tracking, input, haptics, and spatial audio.
-- Canonical Experience artifact resolution, default Experience 0 selection, and Moniker → Workshop Experience transition.
+<badge>Implemented</badge> Runtime-paced `xrWaitFrame` / `xrBeginFrame` / `xrEndFrame` cadence and primary-stereo `xrLocateViews` for renderable frames.
 
-The current activity displays a diagnostic `TextView` that reports bootstrap status and explicitly lists missing rendering/input paths.
+<badge>Pending</badge> Primary-stereo view-configuration enumeration, swapchain format/dimension/sample selection, swapchain creation, image enumeration, acquire/wait/release, projection-view/layer construction, and non-empty layer submission.
+
+<badge>Pending</badge> Vulkan render pass/pipeline, shader loading, vertex/index/material resource upload, and drawing into OpenXR-owned swapchain images.
+
+<badge>Pending</badge> Renderer → Visualize resource resolution and a Visualize Vulkan backend that borrows the OpenXR-owned instance/device/queue with explicit ownership and synchronization.
+
+<badge>Pending</badge> Controller/hand tracking, input, haptics, and spatial audio.
+
+<badge>Pending</badge> Canonical Experience artifact resolution, default Experience 0 selection, and Moniker → Workshop Experience transition.
+
+The host's frame loop is not a scene renderer, and an empty `xrEndFrame` is not visual presentation.
 
 ## Core lifecycle bridge status
 
-The Android activity now creates a `DeviceRuntimeSession` after OpenXR session creation and connects `DeviceSessionLifecycleBridge` to the real host event path:
+The Android activity creates a `DeviceRuntimeSession` after OpenXR session creation and connects `DeviceSessionLifecycleBridge` to the real host event path:
 
 - Android `OnResume` / `OnPause` map to `HostResumed` / `HostPaused`.
 - OpenXR READY / successful `xrBeginSession` / STOPPING map to `RuntimeReady` / `RuntimeRunning` / `RuntimeStopping`.
 - Instance loss, session loss, EXITING, and ordered teardown map to `RuntimeLost`.
 
-The device runtime session is independent of Experience identity; canonical Experience resolution can therefore occur later without blocking host lifecycle tracking. The activity retains OpenXR-specific state observations and a native running flag only to guard SDK calls. The portable lifecycle state is no longer an unused test-only model.
+The device runtime session is independent of Experience identity; canonical Experience resolution can occur later without blocking host lifecycle tracking. Native OpenXR state remains in the Android host for SDK precondition checks.
 
-## CI evidence
+## Exact-head CI evidence
 
-The repository workflows separate:
+At development revision [`a9d1490`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/a9d1490987c853300df2b74a16c4b6dc16ce2af1):
 
-- .NET 8 portable-core restore/build/test.
-- .NET 10 Android ARM64 restore/build, signed APK publication, native OpenXR loader presence check, and APK artifact upload.
+- [MyVR CI #247](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47959955552): passed.
+- [Quest 2 Android Host #195](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47959955604): passed.
+- [Sith Policy #127](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47959955581): workflow completed successfully; this is not evidence that the repository's exact-two-branches inventory is compliant.
 
-Latest exact-development result at [`c2bcf98`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/c2bcf987249a3648b3d2a71152002674b1de6eff):
+The Android workflow proves restore/build, signed ARM64 APK packaging, and native OpenXR loader/manifest checks. It does not execute the APK on a headset, prove runtime extension support, prove a frame was accepted by a physical runtime, or prove visible output.
 
-- [Core CI #47954186917](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47954186917) passed.
-- [Quest 2 Android Host #47954186896](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47954186896) passed restore/build, signed ARM64 APK publication, packaged OpenXR loader verification, and artifact upload.
-- Artifact `myvr-quest2-android-arm64-apk`: 5,612,002 bytes; SHA-256 `a3836a713a0fc334b5225f375b0a258fb17c8b04c1c10555fb60d6a2b4c97d40`; expires 2026-12-15.
+## Path to the first visible Experience
 
-A passing CI run proves only that the tested source builds, its portable tests pass, and the expected native loader is packaged. It does not prove installation, launch, runtime extension support, Vulkan session compatibility, frame submission, or visual output on a physical Quest 2.
+1. Enumerate runtime-supported primary-stereo view descriptors and select compatible swapchain dimensions, format, and sample count.
+2. Create the stereo swapchain(s), enumerate their images, and implement exception-safe acquire/wait/release around every renderable frame.
+3. Construct projection views from the located poses/FOV and acquired image subresources; submit a projection layer only after both eye images have been rendered and released correctly.
+4. Build the Vulkan presentation path against the OpenXR-negotiated device and OpenXR-owned swapchain images. Do not create an unrelated Vulkan device.
+5. Integrate Renderer draw intent with Visualize resource resolution and prove borrowed-context ownership/synchronization.
+6. Resolve canonical Experience 0 and the distinct Workshop Experience through Experiences identity/artifact contracts; implement the explicit transition.
+7. Add asset/shader packaging checks and a desktop/headless harness for the maximum testable rendering path.
+8. Verify deterministic and exact-head CI gates; leave physical Quest compatibility and visual confirmation as the final owner-device gate.
 
-## Path to a physical headset test
-
-Before requesting headset time:
-
-1. Unify the Android activity and portable session lifecycle contract.
-2. Implement and test stereo view/projection data and the complete swapchain image lifecycle.
-3. Implement a frame-safe OpenXR loop and actual projection-layer submission.
-4. Implement the Moniker's Vulkan rendering path using the OpenXR-negotiated device and swapchain.
-5. Resolve Experience 0 and the distinct Workshop Experience through canonical Experiences identity/artifact contracts; implement the explicit transition.
-6. Add package/shader/asset verification and a desktop/headless harness for the maximum testable rendering path.
-7. Verify all deterministic and exact-head CI gates; leave only device/runtime compatibility and visual confirmation for the headset.
-
-No emulator or CI workflow can guarantee physical Quest 2 compatibility. The device test remains the final integration gate, not the next development step.
+No emulator or CI workflow can guarantee physical Quest 2 compatibility. Do not request headset setup until the software path can show the Workshop Moniker rather than the diagnostic bootstrap screen.
