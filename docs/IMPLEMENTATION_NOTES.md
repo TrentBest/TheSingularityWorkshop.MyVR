@@ -36,7 +36,7 @@ The activity retains native OpenXR session state and a running flag only for nat
 
 ## Runtime view-configuration and swapchain-selection contract
 
-The portable core now models each runtime-reported primary-stereo view configuration with validated recommended/maximum image dimensions and sample counts. `ImmersiveSwapchainSelection.SelectPrimaryStereo` selects one common two-layer configuration, clamps dimensions to limits supported by both eyes, chooses a caller-preferred format only when the runtime reports it, and uses a common recommended sample count. Format identifiers remain opaque host/runtime tokens; no OpenXR or Vulkan enum enters MyVR.Core.
+The portable core now models each runtime-reported primary-stereo view configuration with validated recommended/maximum image dimensions and sample counts. `ImmersiveSwapchainSelection.SelectPrimaryStereo` selects one common single-layer configuration to apply to the separate left- and right-eye swapchains, clamps dimensions to limits supported by both eyes, chooses a caller-preferred format only when the runtime reports it, and uses a common recommended sample count. Format identifiers remain opaque host/runtime tokens; no OpenXR or Vulkan enum enters MyVR.Core.
 
 This is a deterministic selection contract only. The Android host does not yet enumerate native view-configuration descriptors or swapchain formats, feed those values into the selector, create the selected swapchain, or acquire images. Do not describe the contract as native swapchain integration.
 
