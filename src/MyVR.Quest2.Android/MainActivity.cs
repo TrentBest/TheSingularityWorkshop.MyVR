@@ -59,7 +59,10 @@ public sealed class MainActivity : Activity
     private VkDevice _vulkanDevice;
     private VkQueue _graphicsQueue;
     private Session _session;
+    private Space _appSpace;
     private uint _queueFamilyIndex;
+    private bool _hasAppSpace;
+    private bool _stereoViewsLocated;
     private bool _hasVulkanInstance;
     private bool _hasVulkanDevice;
     private bool _hasSession;
@@ -100,6 +103,7 @@ public sealed class MainActivity : Activity
             InitializeOpenXrLoader();
             CreateOpenXrInstanceAndFindHeadset();
             CreateVulkanDeviceAndOpenXrSession();
+            CreateOpenXrReferenceSpace();
             _sessionLifecycle = new DeviceSessionLifecycleBridge(new DeviceRuntimeSession());
             _sessionLifecycle.RuntimeConnected();
             StartOpenXrEventPump();
@@ -436,6 +440,48 @@ public sealed class MainActivity : Activity
         }
     }
 
+    private unsafe void CreateOpenXrReferenceSpace()
+    {
+        if (_openXr is null || !_hasSession)
+        {
+            throw new InvalidOperationException("The OpenXR session must exist before creating its reference space.");
+        }
+
+        var createInfo = new ReferenceSpaceCreateInfo
+        {
+            Type = StructureType.ReferenceSpaceCreateInfo,
+            ReferenceSpaceType = ReferenceSpaceType.Local,
+            PoseInReferenceSpace = new Posef
+            {
+                Orientation = new Quaternionf(0f, 0f, 0f, 1f)
+            }
+        };
+
+        EnsureSuccess(
+            _openXr.CreateReferenceSpace(_session, &createInfo, &_appSpace),
+            "xrCreateReferenceSpace(LOCAL)");
+        _hasAppSpace = true;
+    }
+
+    private bool ReleaseOpenXrReferenceSpace()
+    {
+        if (!_hasAppSpace || _openXr is null)
+        {
+            return true;
+        }
+
+        var result = _openXr.DestroySpace(_appSpace);
+        if (result != XrResult.Success)
+        {
+            Log.Error(LogTag, $"xrDestroySpace(LOCAL) returned {result}; the session will be retained.");
+            return false;
+        }
+
+        _appSpace = default;
+        _hasAppSpace = false;
+        return true;
+    }
+
     private void StartOpenXrEventPump()
     {
         // OpenXR event polling and frame pacing must not block Android's UI thread.
@@ -723,6 +769,31 @@ public sealed class MainActivity : Activity
         // pretending that a swapchain or renderer exists yet.
         if (shouldRender)
         {
+            var views = LocateStereoViews(
+                frame.PredictedDisplayTime,
+                out var locateSessionLossPending,
+                out var locateSessionNotRunning);
+            sessionLossPending |= locateSessionLossPending;
+
+            if (locateSessionNotRunning)
+            {
+                _isSessionRunning = false;
+                _sessionLifecycle?.RuntimeStopping();
+            }
+
+            if (views is not null)
+            {
+                frame.LocateStereoViews(views);
+                if (!_stereoViewsLocated)
+                {
+                    _stereoViewsLocated = true;
+                    SetStatus("OpenXR stereo view tracking is active. Swapchain images and projection presentation remain pending.");
+                    Log.Info(LogTag, "The runtime supplied two valid primary-stereo eye poses and asymmetric FOV values.");
+                }
+            }
+
+            // The stereo poses are now validated and preserved, but this milestone
+            // deliberately ends without a projection layer until swapchains exist.
             frame.Abort();
         }
         else
@@ -758,6 +829,108 @@ public sealed class MainActivity : Activity
         }
     }
 
+    private unsafe ImmersiveView[]? LocateStereoViews(
+        long displayTime,
+        out bool sessionLossPending,
+        out bool sessionNotRunning)
+    {
+        sessionLossPending = false;
+        sessionNotRunning = false;
+
+        if (_openXr is null || !_hasSession || !_hasAppSpace)
+        {
+            return null;
+        }
+
+        var locateInfo = new ViewLocateInfo
+        {
+            Type = StructureType.ViewLocateInfo,
+            ViewConfigurationType = ViewConfigurationType.PrimaryStereo,
+            DisplayTime = displayTime,
+            Space = _appSpace
+        };
+        var viewState = new ViewState { Type = StructureType.ViewState };
+        var views = new[]
+        {
+            new View { Type = StructureType.View },
+            new View { Type = StructureType.View }
+        };
+        uint viewCount = 0;
+
+        XrResult result;
+        fixed (View* viewPointer = views)
+        {
+            result = _openXr.LocateView(
+                _session,
+                &locateInfo,
+                &viewState,
+                2,
+                &viewCount,
+                viewPointer);
+        }
+
+        if (result == XrResult.SessionLossPending)
+        {
+            sessionLossPending = true;
+            return null;
+        }
+
+        if (result == XrResult.ErrorSessionNotRunning)
+        {
+            sessionNotRunning = true;
+            return null;
+        }
+
+        if (result == XrResult.FrameDiscarded)
+        {
+            return null;
+        }
+
+        EnsureSuccess(result, "xrLocateViews");
+
+        var requiredFlags = ViewStateFlags.OrientationValidBit | ViewStateFlags.PositionValidBit;
+        if (viewCount != 2 || (viewState.ViewStateFlags & requiredFlags) != requiredFlags)
+        {
+            return null;
+        }
+
+        return
+        [
+            new ImmersiveView(
+                0,
+                new System.Numerics.Vector3(
+                    views[0].Pose.Position.X,
+                    views[0].Pose.Position.Y,
+                    views[0].Pose.Position.Z),
+                new System.Numerics.Quaternion(
+                    views[0].Pose.Orientation.X,
+                    views[0].Pose.Orientation.Y,
+                    views[0].Pose.Orientation.Z,
+                    views[0].Pose.Orientation.W),
+                new ImmersiveFieldOfView(
+                    views[0].Fov.AngleLeft,
+                    views[0].Fov.AngleRight,
+                    views[0].Fov.AngleUp,
+                    views[0].Fov.AngleDown)),
+            new ImmersiveView(
+                1,
+                new System.Numerics.Vector3(
+                    views[1].Pose.Position.X,
+                    views[1].Pose.Position.Y,
+                    views[1].Pose.Position.Z),
+                new System.Numerics.Quaternion(
+                    views[1].Pose.Orientation.X,
+                    views[1].Pose.Orientation.Y,
+                    views[1].Pose.Orientation.Z,
+                    views[1].Pose.Orientation.W),
+                new ImmersiveFieldOfView(
+                    views[1].Fov.AngleLeft,
+                    views[1].Fov.AngleRight,
+                    views[1].Fov.AngleUp,
+                    views[1].Fov.AngleDown))
+        ];
+    }
+
     private void HandleSessionLossPending()
     {
         RetireSession("LOSS_PENDING", "The OpenXR runtime reported session loss. Session recreation is not implemented; restart the Activity to initialize a new session.");
@@ -774,6 +947,13 @@ public sealed class MainActivity : Activity
 
         if (!_hasSession || _openXr is null)
         {
+            return;
+        }
+
+        if (!ReleaseOpenXrReferenceSpace())
+        {
+            SetStatus($"{status} The reference space could not be destroyed; native session resources are retained.");
+            RunOnUiThread(() => Finish());
             return;
         }
 
@@ -826,6 +1006,11 @@ public sealed class MainActivity : Activity
 
         if (_hasSession && _openXr is not null)
         {
+            if (!ReleaseOpenXrReferenceSpace())
+            {
+                return;
+            }
+
             // xrEndSession is only valid after the runtime sends STOPPING.
             // Activity destruction can occur in any session state; OpenXR permits
             // xrDestroySession in any state, so destroy the session directly here.
