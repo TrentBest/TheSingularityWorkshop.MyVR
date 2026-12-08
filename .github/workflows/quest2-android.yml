@@ -32,7 +32,9 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: ''
+          packages: |
+            platforms;android-34
+            build-tools;34.0.0
 
       - name: Install .NET Android workload
         run: dotnet workload install android
@@ -63,7 +65,7 @@ jobs:
           grep -Fq 'android.hardware.vr.headtracking' "$manifest"
           grep -Fq 'com.oculus.vr.focusaware' "$manifest"
           grep -Fq 'com.oculus.supportedDevices' "$manifest"
-          grep -Fq 'targetSdkVersion: 34' "$manifest"
+          grep -Eq 'targetSdkVersion[^0-9]*34([^0-9]|$)' "$manifest"
 
       - name: Verify packaged OpenXR loader
         shell: bash

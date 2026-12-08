@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net10.0-android</TargetFramework>
+    <TargetFramework>net10.0-android34.0</TargetFramework>
     <OutputType>Exe</OutputType>
     <RootNamespace>MyVR.Quest2.Android</RootNamespace>
     <ApplicationTitle>MyVR Quest 2 Host</ApplicationTitle>
@@ -8,7 +8,6 @@
     <ApplicationVersion>1</ApplicationVersion>
     <ApplicationDisplayVersion>0.1.0</ApplicationDisplayVersion>
     <SupportedOSPlatformVersion>29.0</SupportedOSPlatformVersion>
-    <AndroidTargetSdkVersion>34</AndroidTargetSdkVersion>
     <TargetPlatformMinVersion>29.0</TargetPlatformMinVersion>
     <RuntimeIdentifiers>android-arm64</RuntimeIdentifiers>
     <Nullable>enable</Nullable>
