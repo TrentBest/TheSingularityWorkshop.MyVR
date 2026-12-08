@@ -7,13 +7,13 @@ namespace TheSingularityWorkshop.MyVR;
 /// </summary>
 public sealed class DeviceSessionLifecycleBridge
 {
-    private readonly MyVrSession _session;
+    private readonly DeviceRuntimeSession _session;
     private bool _runtimeConnected;
     private bool _runtimeReady;
     private bool _runtimeRunning;
     private bool _hostResumed;
 
-    public DeviceSessionLifecycleBridge(MyVrSession session)
+    public DeviceSessionLifecycleBridge(DeviceRuntimeSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
         _session = session;

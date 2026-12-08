@@ -36,6 +36,21 @@ public sealed class MyVrSessionTests
     }
 
     [Fact]
+    public void Session_uses_the_supplied_device_runtime_lifecycle()
+    {
+        var deviceSession = new DeviceRuntimeSession();
+        var session = new MyVrSession(CreateExperience(), deviceSession);
+
+        session.TransitionTo(ImmersiveSessionState.Discovering);
+        session.TransitionTo(ImmersiveSessionState.Connecting);
+        session.TransitionTo(ImmersiveSessionState.Connected);
+
+        Assert.Same(deviceSession, session.DeviceSession);
+        Assert.Equal(deviceSession.SessionId, session.SessionId);
+        Assert.Equal(ImmersiveSessionState.Connected, deviceSession.State);
+    }
+
+    [Fact]
     public void Session_accepts_the_expected_startup_path()
     {
         var session = new MyVrSession(CreateExperience());

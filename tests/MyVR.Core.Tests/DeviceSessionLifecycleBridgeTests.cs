@@ -10,10 +10,25 @@ public sealed class DeviceSessionLifecycleBridgeTests
 
     private static DeviceSessionLifecycleBridge CreateConnectedBridge(out MyVrSession session)
     {
-        session = new MyVrSession(CreateExperience());
-        var bridge = new DeviceSessionLifecycleBridge(session);
+        var deviceSession = new DeviceRuntimeSession();
+        session = new MyVrSession(CreateExperience(), deviceSession);
+        var bridge = new DeviceSessionLifecycleBridge(deviceSession);
         bridge.RuntimeConnected();
         return bridge;
+    }
+
+    [Fact]
+    public void Device_runtime_session_can_start_before_an_experience_is_selected()
+    {
+        var deviceSession = new DeviceRuntimeSession();
+        var bridge = new DeviceSessionLifecycleBridge(deviceSession);
+
+        bridge.RuntimeConnected();
+        bridge.RuntimeReady();
+        bridge.HostResumed();
+        bridge.RuntimeRunning();
+
+        Assert.Equal(ImmersiveSessionState.Immersive, deviceSession.State);
     }
 
     [Fact]
@@ -112,7 +127,7 @@ public sealed class DeviceSessionLifecycleBridgeTests
     [Fact]
     public void Runtime_ready_is_rejected_before_connection()
     {
-        var session = new MyVrSession(CreateExperience());
+        var session = new DeviceRuntimeSession();
         var bridge = new DeviceSessionLifecycleBridge(session);
 
         Assert.Throws<InvalidOperationException>(() => bridge.RuntimeReady());

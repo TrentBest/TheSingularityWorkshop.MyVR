@@ -26,6 +26,7 @@ using VkQueue = Silk.NET.Vulkan.Queue;
 using VkQueueFamilyProperties = Silk.NET.Vulkan.QueueFamilyProperties;
 using VkQueueFlags = Silk.NET.Vulkan.QueueFlags;
 using VkResult = Silk.NET.Vulkan.Result;
+using TheSingularityWorkshop.MyVR;
 
 namespace MyVR.Quest2.Android;
 
@@ -75,6 +76,7 @@ public sealed class MainActivity : Activity
     private SessionState? _sessionState;
     private bool _stopEventPump;
     private bool _isDestroyed;
+    private DeviceSessionLifecycleBridge? _sessionLifecycle;
 
     protected override void OnCreate(Bundle? savedInstanceState)
     {
@@ -93,6 +95,8 @@ public sealed class MainActivity : Activity
             InitializeOpenXrLoader();
             CreateOpenXrInstanceAndFindHeadset();
             CreateVulkanDeviceAndOpenXrSession();
+            _sessionLifecycle = new DeviceSessionLifecycleBridge(new DeviceRuntimeSession());
+            _sessionLifecycle.RuntimeConnected();
             StartOpenXrEventPump();
             SetStatus(
                 $"OpenXR session created for HMD system 0x{_systemId:x}.\n" +
@@ -110,6 +114,7 @@ public sealed class MainActivity : Activity
                 "Android host launched, but OpenXR initialization failed.\n\n" +
                 exception);
             Log.Error(LogTag, $"OpenXR initialization failed: {exception}");
+            _sessionLifecycle?.RuntimeLost();
             ReleaseOpenXr();
         }
     }
@@ -118,6 +123,7 @@ public sealed class MainActivity : Activity
     {
         base.OnResume();
         _isResumed = true;
+        _sessionLifecycle?.HostResumed();
         Log.Info(LogTag, "Android activity resumed.");
 
         // READY can arrive before the Activity receives its first OnResume.
@@ -130,6 +136,7 @@ public sealed class MainActivity : Activity
         // The runtime is responsible for transitioning the OpenXR session to
         // STOPPING. End the session only when that event is received.
         _isResumed = false;
+        _sessionLifecycle?.HostPaused();
         Log.Info(LogTag, "Android activity paused; awaiting the runtime STOPPING event.");
         base.OnPause();
     }
@@ -505,6 +512,7 @@ public sealed class MainActivity : Activity
         // Instance loss is terminal for this OpenXR instance. Stop polling and
         // leave the Activity so OnDestroy can perform the normal ordered teardown.
         _stopEventPump = true;
+        _sessionLifecycle?.RuntimeLost();
         SetStatus("The OpenXR runtime reported instance loss. Closing the Quest host.");
         Log.Warn(LogTag, "OpenXR instance loss is pending; finishing the Activity.");
         Finish();
@@ -518,6 +526,7 @@ public sealed class MainActivity : Activity
         switch (state)
         {
             case SessionState.Ready:
+                _sessionLifecycle?.RuntimeReady();
                 TryBeginSession();
                 break;
 
@@ -528,6 +537,7 @@ public sealed class MainActivity : Activity
                     _isSessionRunning = false;
                     SetStatus("OpenXR session stopped by the runtime.");
                 }
+                _sessionLifecycle?.RuntimeStopping();
                 break;
 
             case SessionState.Focused:
@@ -566,6 +576,7 @@ public sealed class MainActivity : Activity
             _openXr.BeginSession(_session, ref beginInfo),
             "xrBeginSession");
         _isSessionRunning = true;
+        _sessionLifecycle?.RuntimeRunning();
         SetStatus("OpenXR session running. Waiting for the first frame pipeline.");
         Log.Info(LogTag, "OpenXR session began while the Android Activity was resumed.");
     }
@@ -581,6 +592,7 @@ public sealed class MainActivity : Activity
         // further session operations or keep polling; retire the session and
         // leave instance/Vulkan cleanup to the normal Activity teardown path.
         _stopEventPump = true;
+        _sessionLifecycle?.RuntimeLost();
         SetStatus(status);
 
         if (!_hasSession || _openXr is null)
@@ -633,6 +645,8 @@ public sealed class MainActivity : Activity
 
     private unsafe void ReleaseOpenXr()
     {
+        _sessionLifecycle?.RuntimeLost();
+
         if (_hasSession && _openXr is not null)
         {
             // xrEndSession is only valid after the runtime sends STOPPING.
