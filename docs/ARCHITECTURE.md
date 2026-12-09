@@ -69,7 +69,8 @@ MyVR owns:
 - Android/Quest application lifecycle and OpenXR session lifecycle.
 - OpenXR frame timing, stereo view acquisition, swapchain ownership, and frame submission.
 - Vulkan presentation/backend integration for the headset runtime.
-- Headset/controller/hand tracking and input mapping.
+- Device-specific controller/hand observations normalized into named, timestamped spatial frames with tracking confidence and explicit tracking-loss state; coordinate-frame conversion and per-effector timestamp ordering remain host-adapter responsibilities.
+- Headset/controller/hand tracking acquisition and input mapping (native Quest acquisition remains pending).
 - VR spatial presentation, interaction, haptics, and spatial audio.
 - Host adapters that connect the shared execution result to VR capabilities.
 - Graceful recovery when device/runtime services become unavailable.
