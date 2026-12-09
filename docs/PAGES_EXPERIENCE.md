@@ -15,7 +15,7 @@ The page is an **arrival bay / evidence console**, not a simulated headset. It u
 - Left/right arrows navigate beats; Escape skips to the evidence console.
 - The sequence is silent; no audio playback or media permission is requested.
 - Reduced-motion preference disables automatic progression and animated transitions; the visitor uses the manual controls.
-- The evidence console labels the browser experience as a preview, not live headset telemetry.
+- The evidence console labels the browser experience as a preview, not live headset telemetry. It now includes the host-side spatial observation boundary as a source-backed core contract, explicitly separated from live Quest tracking.
 - Responsive layout supports narrow screens; all core content remains readable without animation.
 
 ## Five-beat sequence
@@ -38,13 +38,14 @@ The page is an **arrival bay / evidence console**, not a simulated headset. It u
 
 This browser preview does not connect to a headset, run FSM_COS or FSM_Execution, resolve canonical Experience artifacts, display live OpenXR telemetry, render live Renderer/Visualize output, submit a projection layer, or prove physical Quest compatibility.
 
-The Android source executes runtime-paced OpenXR frames and locates primary-stereo views, but it still does not enumerate native view configurations/formats, create swapchains, acquire/wait/release swapchain images, or submit projection layers. The portable selection contract is not yet wired to Android runtime enumeration. Frames still submit zero layers. The activity displays diagnostic status text; it is not yet the actual Moniker Experience.
+The Android source executes runtime-paced OpenXR frames and locates primary-stereo views, but it still does not enumerate native view configurations/formats, create swapchains, acquire/wait/release swapchain images, or submit projection layers. The portable spatial observation core validates timestamped poses, coordinate-frame transforms, confidence and tracking-loss state, and per-effector ordering; live Android controller/hand acquisition remains pending. The portable selection contract is not yet wired to Android runtime enumeration. Frames still submit zero layers. The activity displays diagnostic status text; it is not yet the actual Moniker Experience.
 
 ## Upstream gates
 
 - [Experiences #74](https://github.com/TrentBest/TheSingularityWorkshop.Experiences/issues/74): immutable published Experience identity.
 - [FSM_Execution #23](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/issues/23): typed RuntimeAssembly execution contract.
 - [MyVR #42](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/issues/42): Experience 0 and Quest 2 execution pipeline.
+- [MyVR #47](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/issues/47): spatial gesture-guidance host adapter.
 - [StoryBuilder #21](https://github.com/TrentBest/StoryBuilder/issues/21): shared visitor journey and destination coordination.
 
 ## Validation and publication
