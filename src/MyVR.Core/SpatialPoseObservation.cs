@@ -210,9 +210,13 @@ public sealed class SpatialObservationSequence
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceId);
         ArgumentException.ThrowIfNullOrWhiteSpace(effectorId);
 
+        // Observation identifiers are normalized at construction. Normalize lookup
+        // keys identically so harmless surrounding whitespace cannot hide a sample.
+        var key = (sourceId.Trim(), effectorId.Trim());
+
         lock (_gate)
         {
-            return _latest.TryGetValue((sourceId, effectorId), out observation);
+            return _latest.TryGetValue(key, out observation);
         }
     }
 }
