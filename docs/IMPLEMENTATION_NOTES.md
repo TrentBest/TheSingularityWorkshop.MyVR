@@ -34,6 +34,19 @@ This is now a real OpenXR session/frame/view-tracking milestone, not merely a lo
 
 The activity retains native OpenXR session state and a running flag only for native API precondition checks. This is not a second portable lifecycle model.
 
+## Spatial observation boundary
+
+The portable core now includes a narrow device-observation contract in `SpatialPoseObservation.cs`:
+
+- `SpatialPoseObservation` carries source and effector identity, a monotonic nanosecond timestamp, an explicitly named coordinate frame, metre-based position, normalized orientation, tracking confidence, and a tracked/not-tracked/lost state.
+- `SpatialCoordinateFrameTransform` performs a validated rigid transform between explicitly named frames while preserving observation time and tracking metadata.
+- `SpatialObservationSequence` retains the latest observation per source/effector pair and rejects duplicate or out-of-order timestamps independently for each effector.
+- Deterministic tests cover pose normalization, frame conversion, frame mismatch, timestamp ordering, independent effectors, tracking-loss samples, and invalid input.
+
+This is the MyVR-owned adapter boundary requested by [MyVR #47](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/issues/47): device-specific OpenXR/controller/hand structures are converted into this portable observation before any Experience or Gestures consumer sees them. The contract deliberately does not define action IDs, anchors, target volumes, acceptance envelopes, guidance phases, or completion rules; those belong to Gestures and the Experience. It also does not make a low-confidence or tracked observation authorized, accepted, or physically successful.
+
+The current Android host does **not** yet populate this contract from live controller/hand tracking. The observation values and ordering guard are source-integrated and host-independent; native tracking acquisition, coordinate-frame calibration, timestamp conversion from the OpenXR runtime clock, and haptic/audio output remain pending. No FSM_UserIO or Gestures package dependency has been added.
+
 ## Runtime view-configuration and swapchain-selection contract
 
 The portable core now models each runtime-reported primary-stereo view configuration with validated recommended/maximum image dimensions and sample counts. `ImmersiveSwapchainSelection.SelectPrimaryStereo` selects one common single-layer configuration to apply to the separate left- and right-eye swapchains, clamps dimensions to limits supported by both eyes, chooses a caller-preferred format only when the runtime reports it, and uses a common recommended sample count. Format identifiers remain opaque host/runtime tokens; no OpenXR or Vulkan enum enters MyVR.Core.
