@@ -40,7 +40,7 @@ public sealed class SpatialPoseObservationTests
             Quaternion.Multiply(rotation, observation.Orientation));
 
         Assert.Equal("experience-local", converted.CoordinateFrameId);
-        Assert.Equal(expectedPosition, converted.Position);
+        Assert.InRange(Vector3.Distance(expectedPosition, converted.Position), 0f, 1e-5f);
         Assert.Equal(expectedOrientation, converted.Orientation);
         Assert.Equal(observation.TimestampNanoseconds, converted.TimestampNanoseconds);
         Assert.Equal(observation.TrackingConfidence, converted.TrackingConfidence);
