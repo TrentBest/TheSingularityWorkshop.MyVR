@@ -75,6 +75,8 @@ public sealed class SpatialPoseObservationTests
         Assert.True(sequence.TryAccept(newer));
         Assert.True(sequence.TryGetLatest("openxr", "left-hand", out var latest));
         Assert.Equal(101, latest.TimestampNanoseconds);
+        Assert.True(sequence.TryGetLatest(" openxr ", " left-hand ", out var normalizedLatest));
+        Assert.Equal(101, normalizedLatest.TimestampNanoseconds);
     }
 
     [Fact]
