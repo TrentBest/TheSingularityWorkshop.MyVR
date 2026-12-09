@@ -128,22 +128,24 @@
           <article class="tile"><div class="number">02 / COMPOSITION</div><h3>FSM_COS</h3><p>Resolves dependencies, validates composition, and assembles the runtime into a RuntimeAssembly.</p><span class="tag">Assembly authority</span></article>
           <article class="tile"><div class="number">03 / EXECUTION</div><h3>FSM_Execution</h3><p>Owns shared execution lifecycle and orchestration. The typed RuntimeAssembly handoff is still an upstream implementation gate.</p><span class="tag">Integration pending</span></article>
           <article class="tile"><div class="number">04 / PRESENTATION</div><h3>MyVR</h3><p>Owns the OpenXR device/session boundary, runtime-paced frame scheduling, stereo view acquisition, tracking, and input. Swapchain-backed Vulkan presentation is the next rendering gate.</p><span class="tag">Host responsibility</span></article>
+          <article class="tile"><div class="number">05 / SPATIAL INPUT</div><h3>Host observations</h3><p>MyVR now has a portable boundary for timestamped hand/controller poses, named coordinate frames, tracking confidence, and loss states. Gestures owns action affordances and acceptance semantics; live Quest tracking is not connected yet.</p><span class="tag">Core contract · Simulated only</span></article>
         </div>
         <div class="proof">
           <div><h3>What the current evidence says</h3><ul>
-            <li>Development revision <code>5eba534</code>: runtime-paced OpenXR wait/begin/end cadence and primary-stereo view acquisition are source-integrated; frames still submit zero layers.</li>
-            <li>MyVR CI #255 and Quest 2 Android Host #203 passed at exact development revision <code>5eba534</code>; the Android workflow packaged an ARM64 APK and checked its OpenXR loader/manifest.</li>
+            <li>Development revision <code>c757f8b</code>: runtime-paced OpenXR wait/begin/end cadence, primary-stereo view acquisition, and portable swapchain-selection contracts are source-integrated; frames still submit zero layers.</li>
+            <li>MyVR CI #48010987375, Quest 2 Android Host #48010987428, and Sith Policy #48010987360 passed at exact development revision <code>c757f8b</code>; the Android workflow packaged an ARM64 APK and checked its OpenXR loader/manifest.</li>
             <li>Sith Policy #135 completed successfully at that revision; the exact-two-branch inventory remains a separate governance check.</li>
-            <li>No swapchain images or projection layer are submitted yet; physical Quest runtime compatibility and visible output remain unverified.</li>
+            <li>The host-side spatial observation contract is portable and deterministic; it is not connected to live Quest tracking. No swapchain images or projection layer are submitted yet; physical Quest runtime compatibility and visible output remain unverified.</li>
           </ul></div>
           <div><h3>Open engineering gates</h3><ul>
             <li><a href="https://github.com/TrentBest/TheSingularityWorkshop.Experiences/issues/74">Experiences #74</a> — canonical published identity.</li>
             <li><a href="https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/issues/23">FSM_Execution #23</a> — typed RuntimeAssembly execution contract.</li>
             <li><a href="https://github.com/TrentBest/TheSingularityWorkshop.MyVR/issues/42">MyVR #42</a> — Experience 0 and Quest 2 execution pipeline.</li>
+            <li><a href="https://github.com/TrentBest/TheSingularityWorkshop.MyVR/issues/47">MyVR #47</a> — spatial gesture-guidance host adapter.</li>
             <li><a href="https://github.com/TrentBest/StoryBuilder/issues/21">StoryBuilder #21</a> — shared arrival-bay route and visitor continuity.</li>
           </ul></div>
         </div>
-        <div class="disclaimer">This browser experience is an authored orientation and evidence console. The orbiting Moniker is an external SVG asset; the architecture panels are explanatory content. The Android host currently runs runtime-paced OpenXR frames and locates stereo views, but submits zero layers. This page does not connect to a headset, run FSM_COS/FSM_Execution, or render live Renderer/Visualize output.</div>
+        <div class="disclaimer">This browser experience is an authored orientation and evidence console. The orbiting Moniker is an external SVG asset; the architecture panels are explanatory content. The Android host currently runs runtime-paced OpenXR frames and locates stereo views, but submits zero layers. The portable spatial observation contract is not connected to live Quest controller/hand tracking. This page does not connect to a headset, run FSM_COS/FSM_Execution, or render live Renderer/Visualize output.</div>
         <div class="actions"><a class="btn" href="https://github.com/TrentBest/TheSingularityWorkshop.MyVR">Explore MyVR source ↗</a><a class="btn secondary" href="https://github.com/TrentBest/StoryBuilder/issues/21">Return to the Workshop story ↗</a></div>
       </section>
     </main>
