@@ -39,7 +39,7 @@ The portable core now includes `ImmersiveViewConfiguration` and `ImmersiveSwapch
 
 <badge>Pending</badge> Renderer → Visualize resource resolution and a Visualize Vulkan backend that borrows the OpenXR-owned instance/device/queue with explicit ownership and synchronization.
 
-<badge>Pending</badge> Controller/hand tracking, input, haptics, and spatial audio.
+<badge>Partial</badge> The portable core now validates timestamped, confidence-bearing spatial pose observations, named coordinate-frame transforms, tracking-loss states, and per-effector ordering. The Android host does not yet acquire live OpenXR controller/hand poses or feed this contract; haptics and spatial audio remain pending.
 
 <badge>Pending</badge> Canonical Experience artifact resolution, default Experience 0 selection, and Moniker → Workshop Experience transition.
 
