@@ -36,12 +36,14 @@ FSM_COS composes; FSM_Execution executes composed work through its supported con
 - [x] Primary-stereo `xrLocateViews` for renderable frames, validating two eye poses and preserving asymmetric FOV in portable SDK-neutral values.
 - [x] Portable stereo frame/image lifecycle guard and deterministic tests.
 - [x] Host-independent primary-stereo view-configuration validation and common swapchain format/dimension/sample selection contract.
+- [x] Portable spatial observation values with source/effector identity, monotonic timestamps, named coordinate frames, tracking confidence/loss state, rigid frame conversion, and per-effector ordering tests.
 - [ ] Enumerate native runtime view configurations and swapchain formats in the Android host, then apply the portable selection contract.
 - [x] Core CI and Android APK build/package workflows.
 
 Still required in this phase:
 
 - [ ] Production device capability reporting and runtime-loss/reconnect integration coverage.
+- [ ] Acquire live OpenXR controller/hand observations, calibrate coordinate-frame conversion, and map runtime clock timestamps into the portable observation contract.
 - [ ] Verify the Android host against the actual target runtime before calling the bootstrap physically compatible.
 
 The Android activity still displays diagnostic text. The frame loop currently submits no projection layer; no rendered Experience is claimed.
