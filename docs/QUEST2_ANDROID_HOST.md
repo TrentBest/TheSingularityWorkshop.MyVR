@@ -62,7 +62,7 @@ At development revision [`24fb724`](https://github.com/TrentBest/TheSingularityW
 - [MyVR CI #48237288607](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48237288607) — succeeded.
 - [Quest 2 Android Host #48237288679](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48237288679) — succeeded.
 - [Sith Policy #48237288611](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48237288611) — succeeded.
-- The Sith branch inventory now contains exactly `development` and `master`.
+- The live branch inventory is 16, above the required `development` + `master` pair. No branch was deleted or rewritten; cleanup remains owner-controlled.
 
 The spatial observation lookup now normalizes source and effector identifiers on both insertion and retrieval; the regression test covers surrounding whitespace. This is portable-core behavior and does not imply live Quest tracking.
 
