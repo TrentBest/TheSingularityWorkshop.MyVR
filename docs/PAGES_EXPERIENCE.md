@@ -34,7 +34,7 @@ Current development source is [`24fb724`](https://github.com/TrentBest/TheSingul
 - [Quest 2 Android Host #48237288679](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48237288679).
 - [Sith Policy #48237288611](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48237288611).
 
-The Sith inventory now contains exactly the required `development` and `master` branches. The whitespace-normalized spatial-observation lookup regression is included in this exact-head validation.
+The live branch inventory is 16, above the required `development` + `master` pair. No branch was deleted or rewritten; cleanup remains owner-controlled. The whitespace-normalized spatial-observation lookup regression is included in this exact-head validation.
 
 The last recorded Pages review artifact is [Pages Preview #48202155544](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48202155544), which validated and uploaded the 6,487-byte Arrival Bay artifact (SHA-256 `b3b519cd9e802c4ffb39771f41b5f47053183ff75d31827b4a63c830311826be`). That preview predates the current development checkpoint. A fresh preview is required after the next Pages source update. The workflow only validates/uploads an artifact; it does not deploy GitHub Pages.
 
