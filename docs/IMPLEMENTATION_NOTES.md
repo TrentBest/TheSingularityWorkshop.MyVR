@@ -51,7 +51,7 @@ The current Android host does **not** yet populate this contract from live contr
 
 The portable core now models each runtime-reported primary-stereo view configuration with validated recommended/maximum image dimensions and sample counts. `ImmersiveSwapchainSelection.SelectPrimaryStereo` selects one common single-layer configuration to apply to the separate left- and right-eye swapchains, clamps dimensions to limits supported by both eyes, chooses a caller-preferred format only when the runtime reports it, and uses a common recommended sample count. Format identifiers remain opaque host/runtime tokens; no OpenXR or Vulkan enum enters MyVR.Core.
 
-This is a deterministic selection contract only. The Android host does not yet enumerate native view-configuration descriptors or swapchain formats, feed those values into the selector, create the selected swapchain, or acquire images. Do not describe the contract as native swapchain integration.
+This portable selector is now connected to a native Android source candidate: the host enumerates primary-stereo view descriptors and Vulkan formats, selects a common configuration, creates separate left/right OpenXR swapchains, and enumerates runtime-owned `SwapchainImageVulkan2KHR` images. Candidate: [`3fb8cb7`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/3fb8cb71e1505772a278c9dcdb26263c0da3abad). The exact-head Android build has not yet been verified. The host does not yet acquire, wait, or release images, render into them, or submit a projection layer.
 
 ## Stereo frame contract
 
@@ -65,9 +65,7 @@ The portable contract does not create native OpenXR swapchains or submit Vulkan 
 
 The current source does **not** implement:
 
-- Primary-stereo view-configuration enumeration and runtime view descriptor selection.
-- OpenXR swapchain format/dimension/sample selection, swapchain creation, or swapchain image enumeration.
-- Native swapchain acquire/wait/release, projection-view construction, projection-layer submission, or non-empty `xrEndFrame` layers.
+- Native swapchain image acquire/wait/release, projection-view construction, projection-layer submission, or non-empty `xrEndFrame` layers.
 - A Vulkan graphics pipeline targeting OpenXR-owned swapchain images.
 - Borrowed host-owned Vulkan context support in Visualize, resource upload from Renderer/Visualize contracts, or a live Renderer-driven scene.
 - Controller/hand tracking, input mapping, haptics, or spatial audio.
