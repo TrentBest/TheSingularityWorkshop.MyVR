@@ -28,6 +28,7 @@ using VkQueue = Silk.NET.Vulkan.Queue;
 using VkQueueFamilyProperties = Silk.NET.Vulkan.QueueFamilyProperties;
 using VkQueueFlags = Silk.NET.Vulkan.QueueFlags;
 using VkResult = Silk.NET.Vulkan.Result;
+using VkFormat = Silk.NET.Vulkan.Format;
 using TheSingularityWorkshop.MyVR;
 
 namespace MyVR.Quest2.Android;
@@ -77,6 +78,14 @@ public sealed class MainActivity : Activity
     private VkQueue _graphicsQueue;
     private Session _session;
     private XrSpace _appSpace;
+    private Swapchain _leftEyeSwapchain;
+    private Swapchain _rightEyeSwapchain;
+    private bool _hasLeftEyeSwapchain;
+    private bool _hasRightEyeSwapchain;
+    private SwapchainImageVulkan2KHR[] _leftEyeSwapchainImages = Array.Empty<SwapchainImageVulkan2KHR>();
+    private SwapchainImageVulkan2KHR[] _rightEyeSwapchainImages = Array.Empty<SwapchainImageVulkan2KHR>();
+    private ImmersiveSwapchainSelection _swapchainSelection;
+    private bool _hasSwapchainSelection;
     private uint _queueFamilyIndex;
     private bool _hasAppSpace;
     private bool _stereoViewsLocated;
@@ -121,6 +130,7 @@ public sealed class MainActivity : Activity
             CreateOpenXrInstanceAndFindHeadset();
             CreateVulkanDeviceAndOpenXrSession();
             CreateOpenXrReferenceSpace();
+            CreatePrimaryStereoSwapchains();
             _sessionLifecycle = new DeviceSessionLifecycleBridge(new DeviceRuntimeSession());
             _sessionLifecycle.RuntimeConnected();
             StartOpenXrEventPump();
@@ -130,7 +140,8 @@ public sealed class MainActivity : Activity
                 $"Graphics queue family: {_queueFamilyIndex}.\n\n" +
                 "OpenXR event processing and device-session lifecycle tracking are active.\n" +
                 "The runtime frame loop starts after READY and Android resume; stereo views are located on renderable frames.\n" +
-                "Swapchain images, projection-layer submission, Vulkan scene rendering, canonical Experience resolution, " +
+                $"Primary-stereo swapchains and { _leftEyeSwapchainImages.Length + _rightEyeSwapchainImages.Length } runtime-owned Vulkan images are enumerated.\n" +
+                "Image acquire/wait/release, projection-layer submission, Vulkan scene rendering, canonical Experience resolution, " +
                 "Workshop Moniker presentation, and controller input remain pending.");
             Log.Info(
                 LogTag,
@@ -484,6 +495,187 @@ public sealed class MainActivity : Activity
         _hasAppSpace = true;
     }
 
+    private unsafe void CreatePrimaryStereoSwapchains()
+    {
+        if (_openXr is null || !_hasInstance || !_hasSession)
+        {
+            throw new InvalidOperationException("The OpenXR instance and session must exist before swapchain creation.");
+        }
+
+        uint viewCount = 0;
+        EnsureSuccess(
+            _openXr.EnumerateViewConfigurationView(
+                _instance,
+                _systemId,
+                ViewConfigurationType.PrimaryStereo,
+                0,
+                &viewCount,
+                null),
+            "xrEnumerateViewConfigurationViews(count)");
+
+        if (viewCount != 2)
+        {
+            throw new NotSupportedException(
+                $"Primary stereo requires exactly two runtime views; the runtime reported {viewCount}.");
+        }
+
+        var nativeViews = new ViewConfigurationView[checked((int)viewCount)];
+        for (var index = 0; index < nativeViews.Length; index++)
+        {
+            nativeViews[index] = new ViewConfigurationView(
+                type: StructureType.TypeViewConfigurationView);
+        }
+
+        fixed (ViewConfigurationView* viewPointer = nativeViews)
+        {
+            EnsureSuccess(
+                _openXr.EnumerateViewConfigurationView(
+                    _instance,
+                    _systemId,
+                    ViewConfigurationType.PrimaryStereo,
+                    viewCount,
+                    &viewCount,
+                    viewPointer),
+                "xrEnumerateViewConfigurationViews(values)");
+        }
+
+        var portableViews = new ImmersiveViewConfiguration[2];
+        for (var index = 0; index < portableViews.Length; index++)
+        {
+            var nativeView = nativeViews[index];
+            portableViews[index] = new ImmersiveViewConfiguration(
+                index,
+                nativeView.RecommendedImageRectWidth,
+                nativeView.MaxImageRectWidth,
+                nativeView.RecommendedImageRectHeight,
+                nativeView.MaxImageRectHeight,
+                nativeView.RecommendedSwapchainSampleCount,
+                nativeView.MaxSwapchainSampleCount);
+        }
+
+        uint formatCount = 0;
+        EnsureSuccess(
+            _openXr.EnumerateSwapchainFormats(_session, 0, &formatCount, null),
+            "xrEnumerateSwapchainFormats(count)");
+
+        if (formatCount == 0)
+        {
+            throw new NotSupportedException("The OpenXR runtime reported no Vulkan swapchain formats.");
+        }
+
+        var supportedFormats = new long[checked((int)formatCount)];
+        fixed (long* formatPointer = supportedFormats)
+        {
+            EnsureSuccess(
+                _openXr.EnumerateSwapchainFormats(
+                    _session,
+                    formatCount,
+                    &formatCount,
+                    formatPointer),
+                "xrEnumerateSwapchainFormats(values)");
+        }
+
+        // Prefer an sRGB color-attachment format when the runtime exposes it.
+        // Otherwise preserve the runtime's own highest-preference format order.
+        _swapchainSelection = ImmersiveSwapchainSelection.SelectPrimaryStereo(
+            portableViews,
+            supportedFormats,
+            new[] { (long)VkFormat.R8G8B8A8Srgb });
+        _hasSwapchainSelection = true;
+
+        CreateEyeSwapchain(0, _swapchainSelection);
+        CreateEyeSwapchain(1, _swapchainSelection);
+
+        Log.Info(
+            LogTag,
+            $"Created primary-stereo swapchains at {_swapchainSelection.Width}x{_swapchainSelection.Height}, " +
+            $"format {_swapchainSelection.FormatId}, sample count {_swapchainSelection.SampleCount}; " +
+            $"left images: {_leftEyeSwapchainImages.Length}, right images: {_rightEyeSwapchainImages.Length}.");
+    }
+
+    private unsafe void CreateEyeSwapchain(int eyeIndex, ImmersiveSwapchainSelection selection)
+    {
+        if (_openXr is null || !_hasSession)
+        {
+            throw new InvalidOperationException("The OpenXR session is unavailable.");
+        }
+
+        if (eyeIndex is not (0 or 1))
+        {
+            throw new ArgumentOutOfRangeException(nameof(eyeIndex));
+        }
+
+        var createInfo = new SwapchainCreateInfo(
+            usageFlags: SwapchainUsageFlags.ColorAttachmentBit,
+            format: selection.FormatId,
+            sampleCount: selection.SampleCount,
+            width: selection.Width,
+            height: selection.Height,
+            faceCount: 1,
+            arraySize: 1,
+            mipCount: 1);
+        var swapchain = default(Swapchain);
+        EnsureSuccess(
+            _openXr.CreateSwapchain(_session, &createInfo, ref swapchain),
+            $"xrCreateSwapchain(eye {eyeIndex})");
+
+        // Record ownership immediately so ordered teardown can retire a swapchain
+        // even if subsequent image enumeration fails.
+        if (eyeIndex == 0)
+        {
+            _leftEyeSwapchain = swapchain;
+            _hasLeftEyeSwapchain = true;
+        }
+        else
+        {
+            _rightEyeSwapchain = swapchain;
+            _hasRightEyeSwapchain = true;
+        }
+
+        uint imageCount = 0;
+        EnsureSuccess(
+            _openXr.EnumerateSwapchainImages(swapchain, 0, &imageCount, null),
+            $"xrEnumerateSwapchainImages(eye {eyeIndex}, count)");
+
+        if (imageCount == 0)
+        {
+            throw new NotSupportedException($"The runtime created eye {eyeIndex}'s swapchain without any images.");
+        }
+
+        var images = new SwapchainImageVulkan2KHR[checked((int)imageCount)];
+        for (var index = 0; index < images.Length; index++)
+        {
+            images[index] = new SwapchainImageVulkan2KHR(
+                type: StructureType.TypeSwapchainImageVulkanKhr);
+        }
+
+        fixed (SwapchainImageVulkan2KHR* imagePointer = images)
+        {
+            EnsureSuccess(
+                _openXr.EnumerateSwapchainImages(
+                    swapchain,
+                    imageCount,
+                    &imageCount,
+                    (SwapchainImageBaseHeader*)imagePointer),
+                $"xrEnumerateSwapchainImages(eye {eyeIndex}, values)");
+        }
+
+        if (imageCount != images.Length)
+        {
+            throw new InvalidOperationException(
+                $"The runtime changed eye {eyeIndex}'s swapchain image count during enumeration.");
+        }
+
+        if (eyeIndex == 0)
+        {
+            _leftEyeSwapchainImages = images;
+        }
+        else
+        {
+            _rightEyeSwapchainImages = images;
+        }
+    }
+
     private bool ReleaseOpenXrReferenceSpace()
     {
         if (!_hasAppSpace || _openXr is null)
@@ -500,6 +692,49 @@ public sealed class MainActivity : Activity
 
         _appSpace = default;
         _hasAppSpace = false;
+        return true;
+    }
+
+    private bool ReleaseOpenXrSwapchains()
+    {
+        if (_openXr is null)
+        {
+            return !_hasLeftEyeSwapchain && !_hasRightEyeSwapchain;
+        }
+
+        // Swapchains are session children and must be destroyed before the
+        // session. Retire right then left, retaining all remaining handles if
+        // the runtime rejects either destruction.
+        if (_hasRightEyeSwapchain)
+        {
+            var result = _openXr.DestroySwapchain(_rightEyeSwapchain);
+            if (result != XrResult.Success)
+            {
+                Log.Error(LogTag, $"xrDestroySwapchain(right eye) returned {result}; session resources will be retained.");
+                return false;
+            }
+
+            _rightEyeSwapchain = default;
+            _hasRightEyeSwapchain = false;
+            _rightEyeSwapchainImages = Array.Empty<SwapchainImageVulkan2KHR>();
+        }
+
+        if (_hasLeftEyeSwapchain)
+        {
+            var result = _openXr.DestroySwapchain(_leftEyeSwapchain);
+            if (result != XrResult.Success)
+            {
+                Log.Error(LogTag, $"xrDestroySwapchain(left eye) returned {result}; session resources will be retained.");
+                return false;
+            }
+
+            _leftEyeSwapchain = default;
+            _hasLeftEyeSwapchain = false;
+            _leftEyeSwapchainImages = Array.Empty<SwapchainImageVulkan2KHR>();
+        }
+
+        _swapchainSelection = default;
+        _hasSwapchainSelection = false;
         return true;
     }
 
@@ -696,11 +931,11 @@ public sealed class MainActivity : Activity
                 break;
 
             case SessionState.Focused:
-                SetStatus("OpenXR session focused. Frame pacing is active; stereo projection is still pending.");
+                SetStatus("OpenXR session focused. Frame pacing and native stereo swapchains are ready; image acquisition and projection remain pending.");
                 break;
 
             case SessionState.Visible:
-                SetStatus("OpenXR session visible. Frame pacing is active; stereo projection is still pending.");
+                SetStatus("OpenXR session visible. Frame pacing and native stereo swapchains are ready; image acquisition and projection remain pending.");
                 break;
 
             case SessionState.LossPending:
@@ -810,7 +1045,7 @@ public sealed class MainActivity : Activity
                 if (!_stereoViewsLocated)
                 {
                     _stereoViewsLocated = true;
-                    SetStatus("OpenXR stereo view tracking is active. Swapchain images and projection presentation remain pending.");
+                    SetStatus("OpenXR stereo view tracking is active. Runtime-owned swapchain images are enumerated; acquisition and projection presentation remain pending.");
                     Log.Info(LogTag, "The runtime supplied two valid primary-stereo eye poses and asymmetric FOV values.");
                 }
             }
@@ -847,7 +1082,7 @@ public sealed class MainActivity : Activity
         if (!_framePacingStarted)
         {
             _framePacingStarted = true;
-            SetStatus("OpenXR frame pacing active. The runtime is accepting empty frames; stereo swapchain and projection rendering remain pending.");
+            SetStatus("OpenXR frame pacing active. Native stereo swapchains and images are enumerated; image acquisition, rendering, and projection submission remain pending.");
             Log.Info(LogTag, "OpenXR xrWaitFrame/xrBeginFrame/xrEndFrame cadence is active with no projection layer.");
         }
     }
@@ -978,6 +1213,13 @@ public sealed class MainActivity : Activity
             return;
         }
 
+        if (!ReleaseOpenXrSwapchains())
+        {
+            SetStatus($"{status} One or more swapchains could not be destroyed; native session resources are retained.");
+            RunOnUiThread(() => Finish());
+            return;
+        }
+
         var result = _openXr.DestroySession(_session);
         if (result != XrResult.Success)
         {
@@ -1027,7 +1269,7 @@ public sealed class MainActivity : Activity
 
         if (_hasSession && _openXr is not null)
         {
-            if (!ReleaseOpenXrReferenceSpace())
+            if (!ReleaseOpenXrReferenceSpace() || !ReleaseOpenXrSwapchains())
             {
                 return;
             }
