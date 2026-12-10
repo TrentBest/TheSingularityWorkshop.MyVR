@@ -24,16 +24,19 @@ The Android activity currently:
 8. Runs the OpenXR frame cadence on the XR worker while the session is running: `xrWaitFrame`, `xrBeginFrame`, and `xrEndFrame`. The event pump immediately schedules the next iteration after the runtime-paced frame; it uses a modest delayed poll while the session is not running.
 9. For renderable frames, calls `xrLocateViews` for `PRIMARY_STEREO` at the predicted display time in the LOCAL space, requires exactly two views and valid position/orientation flags, and copies each eye pose and asymmetric FOV into the portable `ImmersiveView` contract.
 10. Uses `ImmersiveFrameSubmission` to validate frame state and stereo-view ordering. The current diagnostic frame intentionally aborts its portable render-work path and ends the native OpenXR frame with zero layers.
+11. The current source candidate enumerates runtime primary-stereo view descriptors and Vulkan swapchain formats, applies `ImmersiveSwapchainSelection`, creates separate left/right color-attachment swapchains, and enumerates their `SwapchainImageVulkan2KHR` images. Swapchains are destroyed before the session during ordered teardown.
 
 The frame loop and stereo view acquisition are real source integrations, but the host still displays a diagnostic Android `TextView`; no visible Experience is rendered.
 
 ## Current rendering boundary
 
-The portable core now includes `ImmersiveViewConfiguration` and `ImmersiveSwapchainSelection`, which validate runtime-reported per-eye limits and select a common single-layer configuration for separate left/right swapchains. This selector is deterministic and graphics-SDK-neutral; the Android host has not yet enumerated native descriptors/formats or applied the selection to actual swapchains.
+The portable core includes `ImmersiveViewConfiguration` and `ImmersiveSwapchainSelection`, which validate runtime-reported per-eye limits and select a common single-layer configuration for separate left/right swapchains. The Android source candidate now enumerates native primary-stereo descriptors and Vulkan formats, applies the selector, creates the per-eye swapchains, and enumerates their runtime-owned Vulkan images. Candidate source: [`3fb8cb7`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/3fb8cb71e1505772a278c9dcdb26263c0da3abad). Exact-head Android build verification for this native integration is still pending.
 
 <badge>Implemented</badge> Runtime-paced `xrWaitFrame` / `xrBeginFrame` / `xrEndFrame` cadence and primary-stereo `xrLocateViews` for renderable frames.
 
-<badge>Pending</badge> Primary-stereo view-configuration enumeration, swapchain format/dimension/sample selection, swapchain creation, image enumeration, acquire/wait/release, projection-view/layer construction, and non-empty layer submission.
+<badge>Source candidate</badge> Native primary-stereo view/format enumeration, common selection, separate left/right swapchain creation, and runtime Vulkan image enumeration. Exact-head build verification is pending.
+
+<badge>Pending</badge> Native image acquire/wait/release, projection-view/layer construction, and non-empty layer submission.
 
 <badge>Pending</badge> Vulkan render pass/pipeline, shader loading, vertex/index/material resource upload, and drawing into OpenXR-owned swapchain images.
 
