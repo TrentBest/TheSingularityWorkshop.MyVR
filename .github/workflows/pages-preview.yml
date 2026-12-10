@@ -37,12 +37,30 @@ jobs:
           required = [
               "<!doctype html>", 'lang="en"', 'id="begin"', 'id="skip"',
               'id="replay"', 'id="previous"', 'id="next"', 'id="console"',
-              "prefers-reduced-motion", "OpenXR", "FSM_COS", "FSM_Execution",
-              "This browser experience is an authored orientation",
+              'aria-label="Workshop systems walkthrough"', 'aria-live="polite"',
+              "prefers-reduced-motion", "focus-visible", "OpenXR", "FSM_COS",
+              "FSM_Execution", "This browser experience is an authored orientation",
           ]
           missing = [token for token in required if token not in html]
           if missing:
               raise SystemExit("Missing required Pages experience elements: " + ", ".join(missing))
+          if html.count('<details class="station"') != 5:
+              raise SystemExit("The Arrival Bay must contain exactly five expandable system stations.")
+          if html.count("<summary>") != 5:
+              raise SystemExit("Each system station must expose a native, keyboard-accessible summary.")
+          if html.count('<details class="station" open>') != 1:
+              raise SystemExit("Exactly one system station must be open on initial arrival.")
+          if 'class="grid"' in html or 'class="tile"' in html:
+              raise SystemExit("The Arrival Bay must use the systems walkthrough, not generic feature cards.")
+          required_links = [
+              "TheSingularityWorkshop.Experiences/issues/74",
+              "TheSingularityWorkshop.FSM_Execution/issues/23",
+              "TheSingularityWorkshop.MyVR/issues/42",
+              "TheSingularityWorkshop.MyVR/issues/47",
+          ]
+          missing_links = [link for link in required_links if link not in html]
+          if missing_links:
+              raise SystemExit("Missing source-owned engineering links: " + ", ".join(missing_links))
           if "<audio" in html.lower() or "autoplay" in html.lower():
               raise SystemExit("The preview must not autoplay audio.")
           scripts = re.findall(r"<script>(.*?)</script>", html, flags=re.DOTALL)
