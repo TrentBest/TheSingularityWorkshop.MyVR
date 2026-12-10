@@ -1071,6 +1071,7 @@ public sealed class MainActivity : Activity
                             if (!sessionLossPending && !_swapchainImageLifecycleObserved)
                             {
                                 _swapchainImageLifecycleObserved = true;
+                                SetStatus("Both native stereo swapchain images were acquired, waited, and released. Vulkan drawing and projection-layer submission remain pending.");
                                 Log.Info(
                                     LogTag,
                                     $"Native stereo swapchain lifecycle succeeded: left image {leftImageIndex}, " +
@@ -1166,13 +1167,11 @@ public sealed class MainActivity : Activity
             acquireResult,
             $"xrAcquireSwapchainImage(eye {eyeIndex})");
 
-        if (imageIndex >= (uint)imageCount)
-        {
-            throw new InvalidOperationException(
-                $"The runtime returned eye {eyeIndex} image index {imageIndex}, outside the enumerated image count {imageCount}.");
-        }
-
+        // Record native ownership before validating the returned index so
+        // the frame guard still requires a release if the runtime violates its
+        // enumerated image range.
         frame.AcquireSwapchainImage(eyeIndex, imageIndex);
+        var imageIndexOutOfRange = imageIndex >= (uint)imageCount;
 
         var waitInfo = new SwapchainImageWaitInfo(
             type: StructureType.TypeSwapchainImageWaitInfo,
@@ -1194,6 +1193,12 @@ public sealed class MainActivity : Activity
             releaseResult,
             $"xrReleaseSwapchainImage(eye {eyeIndex})");
         frame.ReleaseSwapchainImage(eyeIndex);
+
+        if (imageIndexOutOfRange)
+        {
+            throw new InvalidOperationException(
+                $"The runtime returned eye {eyeIndex} image index {imageIndex}, outside the enumerated image count {imageCount}.");
+        }
 
         return imageIndex;
     }
