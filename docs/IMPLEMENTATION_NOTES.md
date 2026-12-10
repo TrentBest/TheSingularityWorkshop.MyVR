@@ -133,13 +133,12 @@ The latest fully verified implementation checkpoint is [`24fb724`](https://githu
 - [Sith Policy #48237288611](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48237288611) — passed.
 - The live branch inventory is 16, above the required `development` + `master` pair. No branch was deleted or rewritten; cleanup remains owner-controlled.
 
-The next development head [`d9fd563`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/d9fd563ac0de07d8042e5a09f11b26167529b81d) refreshes the Quest/Pages/roadmap/README evidence and replaces the Arrival Bay's generic feature cards with five expandable, keyboard-accessible system stations. Its exact-head checks are pending:
+The current development checkpoint is [15441aa](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/15441aa7aefe8712027da647c1421a523ffd0d47). Exact-head validation is queued/pending:
+- [MyVR CI #48452703980](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48452703980).
+- [Quest 2 Android Host #48452703913](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48452703913).
+- [Sith Policy #48452703928](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48452703928).
+- [MyVR Pages Preview #48452703919](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48452703919).
 
-- [MyVR CI #48452122730](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48452122730).
-- [Quest 2 Android Host #48452122752](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48452122752).
-- [Sith Policy #48452122828](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48452122828).
-- [Pages Preview #48452122766](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48452122766).
-
-The most recent completed Pages artifact [#48202155544](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48202155544) predates the new station walkthrough. The new preview workflow now asserts the five-station structure, native summary controls, reduced-motion/focus affordances, source-owned issue links, and absence of generic feature-grid markup. It uploads a review artifact only; it does not deploy Pages.
+The native swapchain source candidate is included in this checkpoint. Do not call its Android integration build-verified until the exact-head Quest 2 Android Host run succeeds. The Sith inventory is still 16 branches, above the required two; the policy run is pending and no branch has been deleted or rewritten. The Pages workflow validates and uploads a review artifact only; it does not deploy GitHub Pages.
 
 These results remain software and artifact evidence. They do not prove physical Quest runtime compatibility, live tracking, swapchain-backed rendering, non-empty projection-layer submission, or visible Moniker output.
