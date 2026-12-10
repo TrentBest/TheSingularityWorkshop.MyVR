@@ -149,7 +149,7 @@
           </details>
           <details class="station">
             <summary><span class="station-no">04</span><span><span class="station-name">MyVR</span><span class="station-role">Immersive manifestation</span></span><span class="station-state">Projection pending</span></summary>
-            <div class="station-body"><p>Owns Android/OpenXR device lifecycle, runtime-paced frame scheduling, and primary-stereo view acquisition. The current host still submits zero layers: native swapchains, Vulkan scene rendering, and projection-layer submission are not yet implemented.</p><a href="https://github.com/TrentBest/TheSingularityWorkshop.MyVR/issues/42">Inspect the Moniker presentation gate ↗</a></div>
+            <div class="station-body"><p>Owns Android/OpenXR device lifecycle, runtime-paced frame scheduling, and primary-stereo view acquisition. The current source candidate creates separate native stereo swapchains and enumerates their runtime-owned Vulkan images, but the host still submits zero layers. Image acquire/wait/release, Vulkan scene rendering, and projection-layer submission remain pending.</p><a href="https://github.com/TrentBest/TheSingularityWorkshop.MyVR/issues/42">Inspect the Moniker presentation gate ↗</a></div>
           </details>
           <details class="station">
             <summary><span class="station-no">05</span><span><span class="station-name">Spatial observations</span><span class="station-role">Tracking and interaction boundary</span></span><span class="station-state">Portable core</span></summary>
