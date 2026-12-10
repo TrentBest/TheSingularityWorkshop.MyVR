@@ -18,6 +18,8 @@ public struct ImmersiveFrameSubmission
     private bool _rightWaited;
     private bool _leftReleased;
     private bool _rightReleased;
+    private bool _leftRendered;
+    private bool _rightRendered;
     private uint _leftImageIndex;
     private uint _rightImageIndex;
     private bool _projectionLayerPrepared;
@@ -61,6 +63,8 @@ public struct ImmersiveFrameSubmission
         _rightWaited = false;
         _leftReleased = false;
         _rightReleased = false;
+        _leftRendered = false;
+        _rightRendered = false;
         _leftImageIndex = 0;
         _rightImageIndex = 0;
         _projectionLayerPrepared = false;
@@ -215,6 +219,64 @@ public struct ImmersiveFrameSubmission
         }
     }
 
+    /// <summary>
+    /// Records that the host completed GPU rendering into an acquired and waited
+    /// eye image. Aborted diagnostic frames may release images without rendering;
+    /// a projection layer may not.
+    /// </summary>
+    public void MarkSwapchainImageRendered(int eyeIndex)
+    {
+        EnsureBegun();
+
+        switch (eyeIndex)
+        {
+            case 0:
+                if (!_leftAcquired || !_leftWaited)
+                {
+                    throw new InvalidOperationException(
+                        "The left eye image must be acquired and waited before rendering can be recorded.");
+                }
+
+                if (_leftReleased)
+                {
+                    throw new InvalidOperationException(
+                        "The left eye image must remain acquired until its rendering is complete.");
+                }
+
+                if (_leftRendered)
+                {
+                    throw new InvalidOperationException("The left eye image has already been marked rendered.");
+                }
+
+                _leftRendered = true;
+                break;
+
+            case 1:
+                if (!_rightAcquired || !_rightWaited)
+                {
+                    throw new InvalidOperationException(
+                        "The right eye image must be acquired and waited before rendering can be recorded.");
+                }
+
+                if (_rightReleased)
+                {
+                    throw new InvalidOperationException(
+                        "The right eye image must remain acquired until its rendering is complete.");
+                }
+
+                if (_rightRendered)
+                {
+                    throw new InvalidOperationException("The right eye image has already been marked rendered.");
+                }
+
+                _rightRendered = true;
+                break;
+
+            default:
+                throw InvalidEyeIndex(eyeIndex);
+        }
+    }
+
     public uint GetAcquiredImageIndex(int eyeIndex)
     {
         EnsureBegun();
@@ -236,10 +298,11 @@ public struct ImmersiveFrameSubmission
 
         if (!_leftAcquired || !_rightAcquired ||
             !_leftWaited || !_rightWaited ||
+            !_leftRendered || !_rightRendered ||
             !_leftReleased || !_rightReleased)
         {
             throw new InvalidOperationException(
-                "A stereo projection layer requires both eye images to be acquired, waited, and released.");
+                "A stereo projection layer requires both eye images to be acquired, waited, rendered, and released.");
         }
 
         if (_projectionLayerPrepared)
