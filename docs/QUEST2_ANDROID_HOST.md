@@ -55,17 +55,20 @@ The Android activity creates a `DeviceRuntimeSession` after OpenXR session creat
 
 The device runtime session is independent of Experience identity; canonical Experience resolution can occur later without blocking host lifecycle tracking. Native OpenXR state remains in the Android host for SDK precondition checks.
 
-## Exact-head CI evidence
+## Current exact-head evidence
 
-At the prior portable stereo-selection revision [`7481a64`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/7481a64bee4c612bfcca7e246b0bbc4d809cb5dc), [MyVR CI #47987343877](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47987343877) and [Quest 2 Android Host #47987343841](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47987343841) passed. Documentation checkpoint [`c757f8b`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/c757f8b5425c2a79a3c7ced89988face2f11ead1) also passed [MyVR CI #48010987375](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48010987375), [Quest 2 Android Host #48010987428](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48010987428), and [Sith Policy #48010987360](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48010987360).
+At development revision [`24fb724`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/24fb724adc55341d980c91a2e51c3a18e392b20b):
 
-The new spatial observation core is in [`5940ee4`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/5940ee4134d3a26d0b0ffddbea6fbfa4fef28eed), with deterministic tests in [`0575352`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/057535261a333d8769696929946a5dcb09e8b656) and a floating-point assertion tolerance correction in [`0e50bb7`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/0e50bb75c16200e6937f7a960bb2c486a30bdcff). The first core run compiled successfully but failed one exact Vector3 equality assertion (89/90 passed); the assertion now uses a 1e-5 metre tolerance.
+- [MyVR CI #48237288607](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48237288607) — succeeded.
+- [Quest 2 Android Host #48237288679](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48237288679) — succeeded.
+- [Sith Policy #48237288611](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48237288611) — succeeded.
+- The Sith branch inventory now contains exactly `development` and `master`.
 
-Corrected core CI [#48202353873](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48202353873) and Android host build [#48202353781](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48202353781) were queued. The subsequent documentation head [`9915b59`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/9915b5905f16b447b27fcae9c8fa16b4179aedcf) has exact-head [MyVR CI #48202393226](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48202393226) and [Quest 2 Android Host #48202393109](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48202393109) queued. Do not report the spatial increment as CI-green until those runs complete.
+The spatial observation lookup now normalizes source and effector identifiers on both insertion and retrieval; the regression test covers surrounding whitespace. This is portable-core behavior and does not imply live Quest tracking.
 
-The refreshed Arrival Bay review artifact passed [Pages Preview #48202155544](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48202155544) (6,487 bytes; SHA-256 `b3b519cd9e802c4ffb39771f41b5f47053183ff75d31827b4a63c830311826be`; expires 2026-12-23). It is not a Pages deployment. [Sith Policy #48202155478](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48202155478) completed successfully, but 16 branches remain; the exact `development` + `master` inventory is still not satisfied and no branch was deleted.
+The Pages preview artifact previously passed at [#48202155544](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48202155544), but that artifact predates the latest documentation/source checkpoint. The Pages workflow validates and uploads a review artifact only; no Pages deployment has been performed.
 
-The Android workflow validates restore/build, ARM64 APK packaging, and native OpenXR loader/manifest checks. It does not execute the APK on a headset, prove runtime extension support, prove a frame was accepted by a physical runtime, or prove visible output.
+These workflow results establish exact-head software build/test/package and policy evidence. They do not execute the APK on a physical headset, prove runtime extension support, prove a projection layer was submitted, or prove visible output.
 
 ## Path to the first visible Experience
 
