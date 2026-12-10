@@ -82,6 +82,7 @@ public sealed class MainActivity : Activity
     private Swapchain _rightEyeSwapchain;
     private bool _hasLeftEyeSwapchain;
     private bool _hasRightEyeSwapchain;
+    private bool _swapchainImageLifecycleObserved;
     private SwapchainImageVulkan2KHR[] _leftEyeSwapchainImages = Array.Empty<SwapchainImageVulkan2KHR>();
     private SwapchainImageVulkan2KHR[] _rightEyeSwapchainImages = Array.Empty<SwapchainImageVulkan2KHR>();
     private ImmersiveSwapchainSelection _swapchainSelection;
@@ -1017,54 +1018,100 @@ public sealed class MainActivity : Activity
             shouldRender);
         frame.Begin();
 
-        // This first frame-pacing milestone deliberately submits no projection
-        // layer. It exercises the required wait/begin/end cadence without
-        // pretending that a swapchain or renderer exists yet.
-        if (shouldRender)
+        try
         {
-            var viewsLocated = TryLocateStereoViews(
-                frame.PredictedDisplayTime,
-                out var leftView,
-                out var rightView,
-                out var locateSessionLossPending,
-                out var locateSessionNotRunning);
-            sessionLossPending |= locateSessionLossPending;
-
-            if (locateSessionNotRunning)
+            if (shouldRender)
             {
-                _isSessionRunning = false;
-                _sessionLifecycle?.RuntimeStopping();
-            }
+                var viewsLocated = TryLocateStereoViews(
+                    frame.PredictedDisplayTime,
+                    out var leftView,
+                    out var rightView,
+                    out var locateSessionLossPending,
+                    out var locateSessionNotRunning);
+                sessionLossPending |= locateSessionLossPending;
 
-            if (viewsLocated)
-            {
-                frame.LocateStereoViews(leftView, rightView);
-                if (!_stereoViewsLocated)
+                if (locateSessionNotRunning)
                 {
-                    _stereoViewsLocated = true;
-                    SetStatus("OpenXR stereo view tracking is active. Runtime-owned swapchain images are enumerated; acquisition and projection presentation remain pending.");
-                    Log.Info(LogTag, "The runtime supplied two valid primary-stereo eye poses and asymmetric FOV values.");
+                    _isSessionRunning = false;
+                    _sessionLifecycle?.RuntimeStopping();
+                }
+
+                if (viewsLocated)
+                {
+                    frame.LocateStereoViews(leftView, rightView);
+                    if (!_stereoViewsLocated)
+                    {
+                        _stereoViewsLocated = true;
+                        SetStatus("OpenXR stereo view tracking is active. Native per-eye swapchain images are enumerated; acquire/wait/release is the active frame milestone.");
+                        Log.Info(LogTag, "The runtime supplied two valid primary-stereo eye poses and asymmetric FOV values.");
+                    }
+
+                    // A session-loss-pending result still permits cleanup of the
+                    // acquired image, but no new eye image is acquired afterward.
+                    if (!sessionLossPending && _hasLeftEyeSwapchain && _hasRightEyeSwapchain)
+                    {
+                        var leftImageIndex = AcquireWaitReleaseSwapchainImage(
+                            ref frame,
+                            0,
+                            _leftEyeSwapchain,
+                            _leftEyeSwapchainImages.Length,
+                            out var leftSessionLossPending);
+                        sessionLossPending |= leftSessionLossPending;
+
+                        if (!sessionLossPending)
+                        {
+                            var rightImageIndex = AcquireWaitReleaseSwapchainImage(
+                                ref frame,
+                                1,
+                                _rightEyeSwapchain,
+                                _rightEyeSwapchainImages.Length,
+                                out var rightSessionLossPending);
+                            sessionLossPending |= rightSessionLossPending;
+
+                            if (!sessionLossPending && !_swapchainImageLifecycleObserved)
+                            {
+                                _swapchainImageLifecycleObserved = true;
+                                Log.Info(
+                                    LogTag,
+                                    $"Native stereo swapchain lifecycle succeeded: left image {leftImageIndex}, " +
+                                    $"right image {rightImageIndex}; both images were acquired, waited, and released.");
+                            }
+                        }
+                    }
+                }
+
+                // No Vulkan draw or projection layer is submitted yet. Abort is
+                // valid only after every image acquired in this frame was released.
+                frame.Abort();
+            }
+            else
+            {
+                frame.Complete();
+            }
+        }
+        catch (Exception frameException)
+        {
+            // xrEndFrame is required after a successful xrBeginFrame even when
+            // image acquisition/wait/release fails. Submit an empty frame before
+            // allowing the outer host loop to retire the session.
+            try
+            {
+                var cleanupEndResult = SubmitEmptyFrame(frame.PredictedDisplayTime);
+                if (cleanupEndResult != XrResult.SessionLossPending)
+                {
+                    EnsureSuccess(cleanupEndResult, "xrEndFrame(after swapchain lifecycle failure)");
                 }
             }
+            catch (Exception endException)
+            {
+                Log.Error(LogTag, $"Failed to end the OpenXR frame after swapchain lifecycle failure: {endException}");
+            }
 
-            // The stereo poses are now validated and preserved, but this milestone
-            // deliberately ends without a projection layer until swapchains exist.
-            frame.Abort();
-        }
-        else
-        {
-            frame.Complete();
+            Log.Error(LogTag, $"The native stereo swapchain image lifecycle failed: {frameException}");
+            throw;
         }
 
-        var endInfo = new FrameEndInfo
-        {
-            Type = StructureType.FrameEndInfo,
-            DisplayTime = frame.PredictedDisplayTime,
-            EnvironmentBlendMode = EnvironmentBlendMode.Opaque,
-            LayerCount = 0,
-            Layers = null
-        };
-        var endResult = _openXr.EndFrame(_session, &endInfo);
+        var endResult = SubmitEmptyFrame(frame.PredictedDisplayTime);
         if (endResult != XrResult.SessionLossPending)
         {
             EnsureSuccess(endResult, "xrEndFrame");
@@ -1079,9 +1126,95 @@ public sealed class MainActivity : Activity
         if (!_framePacingStarted)
         {
             _framePacingStarted = true;
-            SetStatus("OpenXR frame pacing active. Native stereo swapchains and images are enumerated; image acquisition, rendering, and projection submission remain pending.");
-            Log.Info(LogTag, "OpenXR xrWaitFrame/xrBeginFrame/xrEndFrame cadence is active with no projection layer.");
+            SetStatus(
+                _swapchainImageLifecycleObserved
+                    ? "OpenXR frame pacing active. Both eye swapchain images are acquired, waited, and released; projection-layer rendering remains pending."
+                    : "OpenXR frame pacing active. Stereo swapchains and images are enumerated; projection-layer rendering remains pending.");
+            Log.Info(
+                LogTag,
+                _swapchainImageLifecycleObserved
+                    ? "OpenXR per-eye swapchain acquire/wait/release is active; xrEndFrame still submits zero layers."
+                    : "OpenXR xrWaitFrame/xrBeginFrame/xrEndFrame cadence is active with no projection layer.");
         }
+    }
+
+    private unsafe uint AcquireWaitReleaseSwapchainImage(
+        ref ImmersiveFrameSubmission frame,
+        int eyeIndex,
+        Swapchain swapchain,
+        int imageCount,
+        out bool sessionLossPending)
+    {
+        if (_openXr is null)
+        {
+            throw new InvalidOperationException("The OpenXR instance is unavailable.");
+        }
+
+        if (imageCount <= 0)
+        {
+            throw new InvalidOperationException($"Eye {eyeIndex} has no enumerated swapchain images.");
+        }
+
+        var acquireInfo = new SwapchainImageAcquireInfo(
+            type: StructureType.TypeSwapchainImageAcquireInfo);
+        uint imageIndex = 0;
+        var acquireResult = _openXr.AcquireSwapchainImage(
+            swapchain,
+            &acquireInfo,
+            &imageIndex);
+        sessionLossPending = EnsureSuccessOrSessionLossPending(
+            acquireResult,
+            $"xrAcquireSwapchainImage(eye {eyeIndex})");
+
+        if (imageIndex >= (uint)imageCount)
+        {
+            throw new InvalidOperationException(
+                $"The runtime returned eye {eyeIndex} image index {imageIndex}, outside the enumerated image count {imageCount}.");
+        }
+
+        frame.AcquireSwapchainImage(eyeIndex, imageIndex);
+
+        var waitInfo = new SwapchainImageWaitInfo(
+            type: StructureType.TypeSwapchainImageWaitInfo,
+            timeout: long.MaxValue);
+        var waitResult = _openXr.WaitSwapchainImage(
+            swapchain,
+            &waitInfo);
+        sessionLossPending |= EnsureSuccessOrSessionLossPending(
+            waitResult,
+            $"xrWaitSwapchainImage(eye {eyeIndex})");
+        frame.WaitSwapchainImage(eyeIndex);
+
+        var releaseInfo = new SwapchainImageReleaseInfo(
+            type: StructureType.TypeSwapchainImageReleaseInfo);
+        var releaseResult = _openXr.ReleaseSwapchainImage(
+            swapchain,
+            &releaseInfo);
+        sessionLossPending |= EnsureSuccessOrSessionLossPending(
+            releaseResult,
+            $"xrReleaseSwapchainImage(eye {eyeIndex})");
+        frame.ReleaseSwapchainImage(eyeIndex);
+
+        return imageIndex;
+    }
+
+    private unsafe XrResult SubmitEmptyFrame(long displayTime)
+    {
+        if (_openXr is null || !_hasSession)
+        {
+            throw new InvalidOperationException("The OpenXR session is unavailable.");
+        }
+
+        var endInfo = new FrameEndInfo
+        {
+            Type = StructureType.FrameEndInfo,
+            DisplayTime = displayTime,
+            EnvironmentBlendMode = EnvironmentBlendMode.Opaque,
+            LayerCount = 0,
+            Layers = null
+        };
+
+        return _openXr.EndFrame(_session, &endInfo);
     }
 
     private unsafe bool TryLocateStereoViews(
@@ -1250,6 +1383,17 @@ public sealed class MainActivity : Activity
         {
             throw new InvalidOperationException($"{operation} returned {(VkResult)result}.");
         }
+    }
+
+    private static bool EnsureSuccessOrSessionLossPending(XrResult result, string operation)
+    {
+        if (result == XrResult.SessionLossPending)
+        {
+            return true;
+        }
+
+        EnsureSuccess(result, operation);
+        return false;
     }
 
     private static void EnsureSuccess(XrResult result, string operation)
