@@ -344,7 +344,7 @@ public struct ImmersiveFrameSubmission
         if ((_leftAcquired && !_leftReleased) || (_rightAcquired && !_rightReleased))
         {
             throw new InvalidOperationException(
-                "Every successfully waited swapchain image must be released before aborting the frame.");
+                "Every acquired swapchain image must be released before aborting the frame.");
         }
 
         _completed = true;
