@@ -25,6 +25,7 @@ The Android activity currently:
 9. For renderable frames, calls `xrLocateViews` for `PRIMARY_STEREO` at the predicted display time in the LOCAL space, requires exactly two views and valid position/orientation flags, and copies each eye pose and asymmetric FOV into the portable `ImmersiveView` contract.
 10. Uses `ImmersiveFrameSubmission` to validate frame state and stereo-view ordering. The current diagnostic frame intentionally aborts its portable render-work path and ends the native OpenXR frame with zero layers.
 11. The current source candidate enumerates runtime primary-stereo view descriptors and Vulkan swapchain formats, applies `ImmersiveSwapchainSelection`, creates separate left/right color-attachment swapchains, and enumerates their `SwapchainImageVulkan2KHR` images. Swapchains are destroyed before the session during ordered teardown.
+12. On renderable frames, the host acquires, waits for, and releases one runtime-owned image per eye, validates the native image index against the enumerated image count, and records the lifecycle in `ImmersiveFrameSubmission`. It still submits zero projection layers.
 
 The frame loop and stereo view acquisition are real source integrations, but the host still displays a diagnostic Android `TextView`; no visible Experience is rendered.
 
@@ -34,9 +35,9 @@ The portable core includes `ImmersiveViewConfiguration` and `ImmersiveSwapchainS
 
 <badge>Implemented</badge> Runtime-paced `xrWaitFrame` / `xrBeginFrame` / `xrEndFrame` cadence and primary-stereo `xrLocateViews` for renderable frames.
 
-<badge>Source candidate</badge> Native primary-stereo view/format enumeration, common selection, separate left/right swapchain creation, and runtime Vulkan image enumeration. Exact-head build verification is pending.
+<badge>Source candidate</badge> Native primary-stereo view/format enumeration, common selection, separate left/right swapchain creation, runtime Vulkan image enumeration, and per-renderable-frame acquire/wait/release for both eyes. Exact-head build verification is pending.
 
-<badge>Pending</badge> Native image acquire/wait/release, projection-view/layer construction, and non-empty layer submission.
+<badge>Pending</badge> Projection-view/layer construction, Vulkan drawing into acquired images, and non-empty layer submission.
 
 <badge>Pending</badge> Vulkan render pass/pipeline, shader loading, vertex/index/material resource upload, and drawing into OpenXR-owned swapchain images.
 
@@ -75,8 +76,8 @@ These workflow results establish exact-head software build/test/package and poli
 
 ## Path to the first visible Experience
 
-1. Native primary-stereo view/format enumeration, common selection, separate left/right swapchain creation, and Vulkan image enumeration are now source-integrated; exact-head Android build verification remains pending.
-2. Implement exception-safe per-eye image acquire/wait/release around every renderable frame.
+1. Native primary-stereo view/format enumeration, common selection, separate left/right swapchain creation, Vulkan image enumeration, and per-renderable-frame acquire/wait/release are source-integrated; exact-head Android build verification remains pending.
+2. Construct projection views from located poses/FOV and acquired image subresources; submit a projection layer only after both eye images have been rendered and released correctly.
 3. Construct projection views from the located poses/FOV and acquired image subresources; submit a projection layer only after both eye images have been rendered and released correctly.
 4. Build the Vulkan presentation path against the OpenXR-negotiated device and OpenXR-owned swapchain images. Do not create an unrelated Vulkan device.
 5. Integrate Renderer draw intent with Visualize resource resolution and prove borrowed-context ownership/synchronization.

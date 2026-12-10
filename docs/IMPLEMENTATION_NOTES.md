@@ -24,7 +24,7 @@ The Android activity:
 7. Processes OpenXR session events on a dedicated Android `HandlerThread`, gates `xrBeginSession` on both READY and Android resume, handles STOPPING and terminal events, and performs ordered teardown.
 8. Runs `xrWaitFrame` → `xrBeginFrame` → `xrEndFrame` while the session is running. The runtime's predicted display time is preserved, and the event pump schedules its next iteration after each runtime-paced frame.
 9. On renderable frames, calls `xrLocateViews` for `PRIMARY_STEREO`, validates two views and valid position/orientation flags, and transfers both eye poses plus asymmetric FOV angles into the portable core contract.
-10. Uses `ImmersiveFrameSubmission` to validate the stereo view order and the future per-eye image lifecycle. Native per-eye swapchains and runtime image enumeration are now source-integrated (exact-head Android build pending), but the frame loop does not yet acquire/wait/release images; it submits zero layers and renders no scene content.
+10. Uses `ImmersiveFrameSubmission` to validate the stereo view order and the future per-eye image lifecycle. Native per-eye swapchains and runtime image enumeration are source-integrated, and the frame loop now acquires/waits/releases both eye images on renderable frames through the portable lifecycle guard (exact-head Android build pending). It still submits zero layers and renders no scene content.
 
 This is now a real OpenXR session/frame/view-tracking milestone, not merely a loader/session bootstrap. It is still not a visible immersive Experience: the Android activity shows diagnostic status text.
 
@@ -59,13 +59,13 @@ This portable selector is now connected to a native Android source candidate: th
 
 `ImmersiveFrameSubmission` is a portable guard for one primary-stereo frame. It validates frame begin, exactly two ordered views, per-eye image acquire/wait/release, projection-layer preparation, successful completion, and abort after releasing acquired images. It also handles `shouldRender=false` without allowing view, image, or layer work.
 
-The portable contract does not create native OpenXR swapchains or submit Vulkan commands. The Android host currently uses only the begin/view/abort portion because no swapchain image can yet be acquired.
+The portable contract does not create native OpenXR swapchains or submit Vulkan commands. The Android host now connects the guard to native per-eye acquire/wait/release operations, then aborts the renderable frame because no Vulkan draw or projection layer is submitted yet.
 
 ## Not implemented yet
 
 The current source does **not** implement:
 
-- Native swapchain image acquire/wait/release, projection-view construction, projection-layer submission, or non-empty `xrEndFrame` layers.
+- Projection-view construction, projection-layer submission, or non-empty `xrEndFrame` layers.
 - A Vulkan graphics pipeline targeting OpenXR-owned swapchain images.
 - Borrowed host-owned Vulkan context support in Visualize, resource upload from Renderer/Visualize contracts, or a live Renderer-driven scene.
 - Controller/hand tracking, input mapping, haptics, or spatial audio.
@@ -134,11 +134,11 @@ The latest fully verified implementation checkpoint is [`24fb724`](https://githu
 - The live branch inventory is 16, above the required `development` + `master` pair. No branch was deleted or rewritten; cleanup remains owner-controlled.
 
 The current development checkpoint is [15441aa](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/15441aa7aefe8712027da647c1421a523ffd0d47). Exact-head validation is queued/pending:
-- [MyVR CI #48452703980](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48452703980).
-- [Quest 2 Android Host #48452703913](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48452703913).
-- [Sith Policy #48452703928](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48452703928).
-- [MyVR Pages Preview #48452703919](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48452703919).
+- [MyVR CI #48453724595](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48453724595).
+- [Quest 2 Android Host #48453724625](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48453724625).
+- [Sith Policy #48453724588](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48453724588).
+- A fresh Pages Preview will be triggered by this documentation/site refresh.
 
-The native swapchain source candidate is included in this checkpoint. Do not call its Android integration build-verified until the exact-head Quest 2 Android Host run succeeds. The Sith inventory is still 16 branches, above the required two; the policy run is pending and no branch has been deleted or rewritten. The Pages workflow validates and uploads a review artifact only; it does not deploy GitHub Pages.
+The native swapchain creation and per-eye acquire/wait/release source candidate is included in this checkpoint. Do not call its Android integration build-verified until the exact-head Quest 2 Android Host run succeeds. The Sith inventory is still 16 branches, above the required two; the policy run is pending and no branch has been deleted or rewritten. The Pages workflow validates and uploads a review artifact only; it does not deploy GitHub Pages.
 
 These results remain software and artifact evidence. They do not prove physical Quest runtime compatibility, live tracking, swapchain-backed rendering, non-empty projection-layer submission, or visible Moniker output.
