@@ -24,7 +24,7 @@ The Android activity:
 7. Processes OpenXR session events on a dedicated Android `HandlerThread`, gates `xrBeginSession` on both READY and Android resume, handles STOPPING and terminal events, and performs ordered teardown.
 8. Runs `xrWaitFrame` → `xrBeginFrame` → `xrEndFrame` while the session is running. The runtime's predicted display time is preserved, and the event pump schedules its next iteration after each runtime-paced frame.
 9. On renderable frames, calls `xrLocateViews` for `PRIMARY_STEREO`, validates two views and valid position/orientation flags, and transfers both eye poses plus asymmetric FOV angles into the portable core contract.
-10. Uses `ImmersiveFrameSubmission` to validate the stereo view order and the future per-eye image lifecycle. Since no swapchain exists yet, it submits an empty OpenXR frame with zero layers; it does not render scene content.
+10. Uses `ImmersiveFrameSubmission` to validate the stereo view order and the future per-eye image lifecycle. Native per-eye swapchains and runtime image enumeration are now source-integrated (exact-head Android build pending), but the frame loop does not yet acquire/wait/release images; it submits zero layers and renders no scene content.
 
 This is now a real OpenXR session/frame/view-tracking milestone, not merely a loader/session bootstrap. It is still not a visible immersive Experience: the Android activity shows diagnostic status text.
 
