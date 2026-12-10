@@ -15,7 +15,7 @@ The page is an **arrival bay / evidence console**, not a simulated headset. It u
 - Left/right arrows navigate beats; Escape skips to the evidence console.
 - The sequence is silent; no audio playback or media permission is requested.
 - Reduced-motion preference disables automatic progression and animated transitions; the visitor uses the manual controls.
-- The evidence console labels the browser experience as a preview, not live headset telemetry. It now includes the host-side spatial observation boundary as a source-backed core contract, explicitly separated from live Quest tracking.
+- The evidence console is a keyboard-accessible vertical systems walkthrough: five expandable stations follow identity → composition → execution → immersive manifestation → spatial observation. It replaces generic feature cards with a source-linked inspection path. The browser experience is labelled as a preview, not live headset telemetry, and explicitly separates the portable spatial observation contract from live Quest tracking.
 - Responsive layout supports narrow screens; all core content remains readable without animation.
 
 ## Five-beat sequence
