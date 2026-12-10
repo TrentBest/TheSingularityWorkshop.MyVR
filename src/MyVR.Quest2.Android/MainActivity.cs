@@ -85,7 +85,6 @@ public sealed class MainActivity : Activity
     private SwapchainImageVulkan2KHR[] _leftEyeSwapchainImages = Array.Empty<SwapchainImageVulkan2KHR>();
     private SwapchainImageVulkan2KHR[] _rightEyeSwapchainImages = Array.Empty<SwapchainImageVulkan2KHR>();
     private ImmersiveSwapchainSelection _swapchainSelection;
-    private bool _hasSwapchainSelection;
     private uint _queueFamilyIndex;
     private bool _hasAppSpace;
     private bool _stereoViewsLocated;
@@ -581,7 +580,6 @@ public sealed class MainActivity : Activity
             portableViews,
             supportedFormats,
             new[] { (long)VkFormat.R8G8B8A8Srgb });
-        _hasSwapchainSelection = true;
 
         CreateEyeSwapchain(0, _swapchainSelection);
         CreateEyeSwapchain(1, _swapchainSelection);
@@ -734,7 +732,6 @@ public sealed class MainActivity : Activity
         }
 
         _swapchainSelection = default;
-        _hasSwapchainSelection = false;
         return true;
     }
 
