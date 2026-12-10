@@ -75,8 +75,8 @@ These workflow results establish exact-head software build/test/package and poli
 
 ## Path to the first visible Experience
 
-1. Enumerate runtime-supported primary-stereo view descriptors and select compatible swapchain dimensions, format, and sample count.
-2. Create the stereo swapchain(s), enumerate their images, and implement exception-safe acquire/wait/release around every renderable frame.
+1. Native primary-stereo view/format enumeration, common selection, separate left/right swapchain creation, and Vulkan image enumeration are now source-integrated; exact-head Android build verification remains pending.
+2. Implement exception-safe per-eye image acquire/wait/release around every renderable frame.
 3. Construct projection views from the located poses/FOV and acquired image subresources; submit a projection layer only after both eye images have been rendered and released correctly.
 4. Build the Vulkan presentation path against the OpenXR-negotiated device and OpenXR-owned swapchain images. Do not create an unrelated Vulkan device.
 5. Integrate Renderer draw intent with Visualize resource resolution and prove borrowed-context ownership/synchronization.
