@@ -25,7 +25,7 @@ The Android activity currently:
 9. For renderable frames, calls `xrLocateViews` for `PRIMARY_STEREO` at the predicted display time in the LOCAL space, requires exactly two views and valid position/orientation flags, and copies each eye pose and asymmetric FOV into the portable `ImmersiveView` contract.
 10. Uses `ImmersiveFrameSubmission` to validate frame state and stereo-view ordering. The current diagnostic frame intentionally aborts its portable render-work path and ends the native OpenXR frame with zero layers.
 11. The current source candidate enumerates runtime primary-stereo view descriptors and Vulkan swapchain formats, applies `ImmersiveSwapchainSelection`, creates separate left/right color-attachment swapchains, and enumerates their `SwapchainImageVulkan2KHR` images. Swapchains are destroyed before the session during ordered teardown.
-12. On renderable frames, the host acquires, waits for, and releases one runtime-owned image per eye, validates the native image index against the enumerated image count, and records the lifecycle in `ImmersiveFrameSubmission`. It still submits zero projection layers.
+12. On renderable frames, the host acquires, waits for, and releases one runtime-owned image per eye, validates the native image index against the enumerated image count, and records the lifecycle in `ImmersiveFrameSubmission`. The portable guard now requires `MarkSwapchainImageRendered` for both eyes, after wait and before release, before it will prepare a projection layer. The Android host does not call this render-completion gate yet; it still submits zero projection layers.
 
 The frame loop and stereo view acquisition are real source integrations, but the host still displays a diagnostic Android `TextView`; no visible Experience is rendered.
 
@@ -35,7 +35,7 @@ The portable core includes `ImmersiveViewConfiguration` and `ImmersiveSwapchainS
 
 <badge>Implemented</badge> Runtime-paced `xrWaitFrame` / `xrBeginFrame` / `xrEndFrame` cadence and primary-stereo `xrLocateViews` for renderable frames.
 
-<badge>Source candidate</badge> Native primary-stereo view/format enumeration, common selection, separate left/right swapchain creation, runtime Vulkan image enumeration, and per-renderable-frame acquire/wait/release for both eyes. Exact-head build verification is pending.
+<badge>Source candidate</badge> Native primary-stereo view/format enumeration, common selection, separate left/right swapchain creation, runtime Vulkan image enumeration, and per-renderable-frame acquire/wait/release for both eyes. Exact-head build verification is pending. The portable frame guard also requires both eye images to be marked rendered before projection preparation; the host does not yet have a renderer to satisfy that gate.
 
 <badge>Pending</badge> Projection-view/layer construction, Vulkan drawing into acquired images, and non-empty layer submission.
 

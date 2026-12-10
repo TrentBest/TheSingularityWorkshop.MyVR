@@ -59,6 +59,8 @@ This portable selector is now connected to a native Android source candidate: th
 
 `ImmersiveFrameSubmission` is a portable guard for one primary-stereo frame. It validates frame begin, exactly two ordered views, per-eye image acquire/wait/release, projection-layer preparation, successful completion, and abort after releasing acquired images. It also handles `shouldRender=false` without allowing view, image, or layer work.
 
+`ImmersiveFrameSubmission.MarkSwapchainImageRendered` now separates image release from successful rendering: each eye must be acquired, waited, marked rendered while still acquired, and released before `PrepareProjectionLayer` succeeds. Diagnostic abort frames may still acquire/wait/release without rendering, but they cannot be promoted to a projection layer. Tests cover render-before-wait, render-after-release, and both-eye render readiness.
+
 The portable contract does not create native OpenXR swapchains or submit Vulkan commands. The Android host now connects the guard to native per-eye acquire/wait/release operations, then aborts the renderable frame because no Vulkan draw or projection layer is submitted yet.
 
 ## Not implemented yet
