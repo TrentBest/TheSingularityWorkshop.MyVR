@@ -133,7 +133,7 @@ The latest fully verified implementation checkpoint is [`24fb724`](https://githu
 - [MyVR CI #48237288607](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48237288607) — passed.
 - [Quest 2 Android Host #48237288679](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48237288679) — passed.
 - [Sith Policy #48237288611](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48237288611) — passed.
-- The live branch inventory now contains exactly `development` and `master`.
+- The live branch inventory is 16, above the required `development` + `master` pair. No branch was deleted or rewritten; cleanup remains owner-controlled.
 
 The next development head [`d9fd563`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/d9fd563ac0de07d8042e5a09f11b26167529b81d) refreshes the Quest/Pages/roadmap/README evidence and replaces the Arrival Bay's generic feature cards with five expandable, keyboard-accessible system stations. Its exact-head checks are pending:
 
