@@ -160,7 +160,7 @@
           <div><h3>What the current evidence says</h3><ul>
             <li>Development revision <code>24fb724</code>: runtime-paced OpenXR wait/begin/end cadence, primary-stereo view acquisition, portable stereo swapchain-selection contracts, and normalized spatial-observation lookup are source-integrated; frames still submit zero layers.</li>
             <li>MyVR CI #48237288607, Quest 2 Android Host #48237288679, and Sith Policy #48237288611 passed at exact development revision <code>24fb724</code>; the Android workflow packaged an ARM64 APK and checked its OpenXR loader/manifest.</li>
-            <li>The live Sith inventory now contains exactly <code>development</code> and <code>master</code>.</li>
+            <li>The live branch inventory is 16, above the required <code>development</code> + <code>master</code> pair. No branches have been deleted or rewritten.</li>
             <li>The host-side spatial observation contract is portable and deterministic; lookup now normalizes source/effector identifiers consistently with insertion. It is not connected to live Quest tracking. No swapchain images or projection layer are submitted yet; physical Quest runtime compatibility and visible output remain unverified.</li>
           </ul></div>
           <div><h3>Open engineering gates</h3><ul>
