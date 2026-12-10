@@ -1,4 +1,4 @@
-![The Singularity Workshop animated moniker](https://raw.githubusercontent.com/TrentBest/TheSingularityWorkshop.Renderer/development/docs/assets/moniker.svg)
+![The Singularity Workshop animated moniker](https://raw.githubusercontent.com/TrentBest/TheSingularityWorkshop.Renderer/4411486dd32fb28b04703274d659644d3c7a99f0/docs/assets/moniker.svg)
 
 # TheSingularityWorkshop.MyVR
 
