@@ -26,10 +26,12 @@ public sealed class ImmersiveFrameSubmissionTests
 
         frame.AcquireSwapchainImage(0, 3);
         frame.WaitSwapchainImage(0);
+        frame.MarkSwapchainImageRendered(0);
         frame.ReleaseSwapchainImage(0);
 
         frame.AcquireSwapchainImage(1, 4);
         frame.WaitSwapchainImage(1);
+        frame.MarkSwapchainImageRendered(1);
         frame.ReleaseSwapchainImage(1);
 
         frame.PrepareProjectionLayer();
@@ -140,14 +142,33 @@ public sealed class ImmersiveFrameSubmissionTests
     }
 
     [Fact]
-    public void Frame_rejects_projection_layer_until_both_eye_images_are_released()
+    public void Frame_rejects_projection_layer_when_both_images_were_released_without_rendering()
     {
         var frame = CreateLocatedFrame();
         frame.AcquireSwapchainImage(0, 1);
         frame.WaitSwapchainImage(0);
         frame.ReleaseSwapchainImage(0);
+        frame.AcquireSwapchainImage(1, 2);
+        frame.WaitSwapchainImage(1);
+        frame.ReleaseSwapchainImage(1);
 
         Assert.Throws<InvalidOperationException>(() => frame.PrepareProjectionLayer());
+    }
+
+    [Fact]
+    public void Frame_requires_rendering_after_wait_and_before_release_for_each_eye()
+    {
+        var frame = CreateLocatedFrame();
+        frame.AcquireSwapchainImage(0, 1);
+
+        Assert.Throws<InvalidOperationException>(() => frame.MarkSwapchainImageRendered(0));
+
+        frame.WaitSwapchainImage(0);
+        frame.MarkSwapchainImageRendered(0);
+        frame.ReleaseSwapchainImage(0);
+
+        Assert.Throws<InvalidOperationException>(() => frame.MarkSwapchainImageRendered(0));
+        Assert.Throws<InvalidOperationException>(() => frame.MarkSwapchainImageRendered(1));
     }
 
     [Fact]
