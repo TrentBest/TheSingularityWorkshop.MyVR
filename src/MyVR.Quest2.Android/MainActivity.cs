@@ -523,7 +523,7 @@ public sealed class MainActivity : Activity
         for (var index = 0; index < nativeViews.Length; index++)
         {
             nativeViews[index] = new ViewConfigurationView(
-                type: StructureType.TypeViewConfigurationView);
+                type: StructureType.ViewConfigurationView);
         }
 
         fixed (ViewConfigurationView* viewPointer = nativeViews)
@@ -645,7 +645,7 @@ public sealed class MainActivity : Activity
         for (var index = 0; index < images.Length; index++)
         {
             images[index] = new SwapchainImageVulkan2KHR(
-                type: StructureType.TypeSwapchainImageVulkanKhr);
+                type: StructureType.SwapchainImageVulkanKhr);
         }
 
         fixed (SwapchainImageVulkan2KHR* imagePointer = images)
@@ -1157,7 +1157,7 @@ public sealed class MainActivity : Activity
         }
 
         var acquireInfo = new SwapchainImageAcquireInfo(
-            type: StructureType.TypeSwapchainImageAcquireInfo);
+            type: StructureType.SwapchainImageAcquireInfo);
         uint imageIndex = 0;
         var acquireResult = _openXr.AcquireSwapchainImage(
             swapchain,
@@ -1174,7 +1174,7 @@ public sealed class MainActivity : Activity
         var imageIndexOutOfRange = imageIndex >= (uint)imageCount;
 
         var waitInfo = new SwapchainImageWaitInfo(
-            type: StructureType.TypeSwapchainImageWaitInfo,
+            type: StructureType.SwapchainImageWaitInfo,
             timeout: long.MaxValue);
         var waitResult = _openXr.WaitSwapchainImage(
             swapchain,
@@ -1185,7 +1185,7 @@ public sealed class MainActivity : Activity
         frame.WaitSwapchainImage(eyeIndex);
 
         var releaseInfo = new SwapchainImageReleaseInfo(
-            type: StructureType.TypeSwapchainImageReleaseInfo);
+            type: StructureType.SwapchainImageReleaseInfo);
         var releaseResult = _openXr.ReleaseSwapchainImage(
             swapchain,
             &releaseInfo);
