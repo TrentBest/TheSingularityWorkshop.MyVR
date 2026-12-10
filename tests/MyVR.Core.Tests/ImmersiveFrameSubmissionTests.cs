@@ -172,6 +172,37 @@ public sealed class ImmersiveFrameSubmissionTests
     }
 
     [Fact]
+    public void Frame_rejects_projection_layer_when_only_one_eye_was_rendered()
+    {
+        var frame = CreateLocatedFrame();
+        frame.AcquireSwapchainImage(0, 1);
+        frame.WaitSwapchainImage(0);
+        frame.MarkSwapchainImageRendered(0);
+        frame.ReleaseSwapchainImage(0);
+
+        frame.AcquireSwapchainImage(1, 2);
+        frame.WaitSwapchainImage(1);
+        frame.ReleaseSwapchainImage(1);
+
+        Assert.Throws<InvalidOperationException>(() => frame.PrepareProjectionLayer());
+    }
+
+    [Fact]
+    public void Frame_rejects_duplicate_render_completion_for_an_eye()
+    {
+        var frame = CreateLocatedFrame();
+        frame.AcquireSwapchainImage(0, 1);
+        frame.WaitSwapchainImage(0);
+        frame.MarkSwapchainImageRendered(0);
+
+        Assert.Throws<InvalidOperationException>(() => frame.MarkSwapchainImageRendered(0));
+
+        frame.ReleaseSwapchainImage(0);
+        frame.Abort();
+    }
+
+
+    [Fact]
     public void Runtime_not_rendering_frame_completes_without_views_or_layers()
     {
         var frame = new ImmersiveFrameSubmission(42, shouldRender: false);
