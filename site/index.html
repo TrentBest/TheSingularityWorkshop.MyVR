@@ -52,11 +52,22 @@
     .console-title{display:flex;align-items:end;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:20px}
     .console-title h2{font-size:clamp(2rem,4vw,3.5rem);letter-spacing:-.05em;margin:8px 0 0}
     .statusline{color:var(--gold);font-size:.78rem;letter-spacing:.12em;text-transform:uppercase}
-    .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
-    .tile{border:1px solid var(--line);border-radius:18px;padding:20px;background:var(--panel);min-height:220px}
-    .tile .number{color:var(--cyan);font-size:.72rem;letter-spacing:.16em}
-    .tile h3{font-size:1.15rem;margin:14px 0 8px}
-    .tile p{color:#aebdd5;font-size:.91rem;margin:0 0 16px}
+    .stations{position:relative;display:flex;flex-direction:column;gap:12px;max-width:920px;margin:0 auto}
+    .stations:before{content:"";position:absolute;left:39px;top:34px;bottom:34px;width:1px;background:linear-gradient(var(--cyan),rgba(169,154,255,.18));pointer-events:none}
+    .station{position:relative;border:1px solid var(--line);border-radius:18px;background:linear-gradient(110deg,rgba(18,34,61,.9),rgba(10,17,34,.88));overflow:hidden}
+    .station[open]{border-color:rgba(121,229,244,.45);box-shadow:0 12px 38px rgba(0,0,0,.16)}
+    .station summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:58px minmax(0,1fr) auto 18px;align-items:center;gap:14px;padding:16px 20px;min-height:82px}
+    .station summary::-webkit-details-marker{display:none}
+    .station summary:focus-visible{outline:2px solid var(--gold);outline-offset:-4px;border-radius:16px}
+    .station summary:after{content:"+";color:var(--cyan);font-size:1.35rem;text-align:center}
+    .station[open] summary:after{content:"−"}
+    .station-no{z-index:1;width:42px;height:42px;border:1px solid rgba(121,229,244,.5);border-radius:50%;display:grid;place-items:center;background:#0c1830;color:var(--cyan);font-size:.72rem;font-variant-numeric:tabular-nums;box-shadow:0 0 22px rgba(121,229,244,.1)}
+    .station-name{font-size:1.06rem;font-weight:650;letter-spacing:-.02em}
+    .station-role{display:block;color:#91a3c2;font-size:.72rem;letter-spacing:.13em;text-transform:uppercase;margin-top:3px}
+    .station-state{border:1px solid #56617a;border-radius:99px;padding:4px 10px;font-size:.65rem;color:#cbd5e8;text-transform:uppercase;letter-spacing:.08em;white-space:nowrap}
+    .station-body{padding:0 28px 24px 92px;color:#b5c4dc;max-width:850px}
+    .station-body p{margin:0 0 10px}
+    .station-body a{font-size:.88rem}
     .tag{display:inline-block;border:1px solid #56617a;border-radius:99px;padding:3px 9px;font-size:.68rem;color:#cbd5e8;text-transform:uppercase;letter-spacing:.08em}
     .proof{margin-top:26px;border-top:1px solid var(--line);padding-top:22px;display:grid;grid-template-columns:1fr 1fr;gap:22px}
     .proof h3{font-size:1rem;margin:0 0 10px}
@@ -67,8 +78,8 @@
     @keyframes orbit{to{transform:rotate(342deg)}}
     @keyframes float{0%,100%{transform:translateY(-7px) scale(1)}50%{transform:translateY(7px) scale(1.025)}}
     @keyframes reveal{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
-    @media(max-width:850px){.intro{grid-template-columns:1fr;min-height:0}.bay{min-height:320px;grid-row:1}.intro-copy{grid-row:2}.grid{grid-template-columns:repeat(2,1fr)}}
-    @media(max-width:540px){.shell{width:min(100% - 28px,1180px)}.topbar{padding:17px 0}.topbar a{display:none}.bay{min-height:270px}.grid,.proof{grid-template-columns:1fr}.tile{min-height:0}.cinema-controls{align-items:stretch}.control-group{width:100%}.control-group .btn{flex:1}}
+    @media(max-width:850px){.intro{grid-template-columns:1fr;min-height:0}.bay{min-height:320px;grid-row:1}.intro-copy{grid-row:2}}
+    @media(max-width:540px){.shell{width:min(100% - 28px,1180px)}.topbar{padding:17px 0}.topbar a{display:none}.bay{min-height:270px}.station summary{grid-template-columns:46px minmax(0,1fr) 16px;gap:10px;padding:14px}.station-state{grid-column:2;grid-row:2;justify-self:start}.station summary:after{grid-column:3;grid-row:1 / span 2}.station-no{width:36px;height:36px}.stations:before{left:31px}.station-body{padding:0 18px 20px 70px}.proof{grid-template-columns:1fr}.cinema-controls{align-items:stretch}.control-group{width:100%}.control-group .btn{flex:1}}
     @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
   </style>
 </head>
@@ -123,12 +134,27 @@
           <div><div class="eyebrow">The architecture, in view</div><h2 id="console-title">The arrival console</h2></div>
           <div class="statusline">Source-grounded · Preview, not live headset telemetry</div>
         </div>
-        <div class="grid">
-          <article class="tile"><div class="number">01 / IDENTITY</div><h3>Experiences</h3><p>Owns the canonical Experience definition and immutable published identity. MyVR consumes that identity; it does not mint one.</p><span class="tag">Upstream contract gate</span></article>
-          <article class="tile"><div class="number">02 / COMPOSITION</div><h3>FSM_COS</h3><p>Resolves dependencies, validates composition, and assembles the runtime into a RuntimeAssembly.</p><span class="tag">Assembly authority</span></article>
-          <article class="tile"><div class="number">03 / EXECUTION</div><h3>FSM_Execution</h3><p>Owns shared execution lifecycle and orchestration. The typed RuntimeAssembly handoff is still an upstream implementation gate.</p><span class="tag">Integration pending</span></article>
-          <article class="tile"><div class="number">04 / PRESENTATION</div><h3>MyVR</h3><p>Owns the OpenXR device/session boundary, runtime-paced frame scheduling, stereo view acquisition, tracking, and input. Swapchain-backed Vulkan presentation is the next rendering gate.</p><span class="tag">Host responsibility</span></article>
-          <article class="tile"><div class="number">05 / SPATIAL INPUT</div><h3>Host observations</h3><p>MyVR now has a portable boundary for timestamped hand/controller poses, named coordinate frames, tracking confidence, and loss states. Gestures owns action affordances and acceptance semantics; live Quest tracking is not connected yet.</p><span class="tag">Core contract · Simulated only</span></article>
+        <div class="stations" aria-label="Workshop systems walkthrough">
+          <details class="station" open>
+            <summary><span class="station-no">01</span><span><span class="station-name">Experiences</span><span class="station-role">Identity threshold</span></span><span class="station-state">Canonical source</span></summary>
+            <div class="station-body"><p>Owns the authored Experience definition and immutable published identity. MyVR must resolve Experience 0 and the distinct Workshop Experience from this authority; it must never mint either identity or substitute a source-control hash.</p><a href="https://github.com/TrentBest/TheSingularityWorkshop.Experiences/issues/74">Inspect the canonical identity gate ↗</a></div>
+          </details>
+          <details class="station">
+            <summary><span class="station-no">02</span><span><span class="station-name">FSM_COS</span><span class="station-role">Composition chamber</span></span><span class="station-state">Assembly authority</span></summary>
+            <div class="station-body"><p>Resolves dependencies, validates composition, and produces a RuntimeAssembly. It does not become the headset host or own device lifecycle.</p><a href="https://github.com/TrentBest/TheSingularityWorkshop.FSM_COS">Explore the composition system ↗</a></div>
+          </details>
+          <details class="station">
+            <summary><span class="station-no">03</span><span><span class="station-name">FSM_Execution</span><span class="station-role">Execution engine</span></span><span class="station-state">Handoff pending</span></summary>
+            <div class="station-body"><p>Owns shared execution lifecycle and orchestration for composed work. The typed RuntimeAssembly handoff remains an upstream contract gate; MyVR does not claim a completed integration.</p><a href="https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/issues/23">Inspect the typed handoff gate ↗</a></div>
+          </details>
+          <details class="station">
+            <summary><span class="station-no">04</span><span><span class="station-name">MyVR</span><span class="station-role">Immersive manifestation</span></span><span class="station-state">Projection pending</span></summary>
+            <div class="station-body"><p>Owns Android/OpenXR device lifecycle, runtime-paced frame scheduling, and primary-stereo view acquisition. The current host still submits zero layers: native swapchains, Vulkan scene rendering, and projection-layer submission are not yet implemented.</p><a href="https://github.com/TrentBest/TheSingularityWorkshop.MyVR/issues/42">Inspect the Moniker presentation gate ↗</a></div>
+          </details>
+          <details class="station">
+            <summary><span class="station-no">05</span><span><span class="station-name">Spatial observations</span><span class="station-role">Tracking and interaction boundary</span></span><span class="station-state">Portable core</span></summary>
+            <div class="station-body"><p>MyVR has a tested, portable contract for timestamped source/effector poses, named coordinate frames, confidence, tracking-loss states, and ordered observations. Gestures owns action affordances and deterministic acceptance semantics. Live Quest hand/controller acquisition is not connected yet.</p><a href="https://github.com/TrentBest/TheSingularityWorkshop.MyVR/issues/47">Inspect the spatial host-adapter gate ↗</a></div>
+          </details>
         </div>
         <div class="proof">
           <div><h3>What the current evidence says</h3><ul>
