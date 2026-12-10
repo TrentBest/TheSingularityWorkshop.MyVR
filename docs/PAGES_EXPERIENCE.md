@@ -28,21 +28,21 @@ The page is an **arrival bay / evidence console**, not a simulated headset. It u
 
 ## Source and validation evidence
 
-Current development source is [`24fb724`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/24fb724adc55341d980c91a2e51c3a18e392b20b). Its exact-head workflows all succeeded:
+Current verified development source is [`9953c87`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/9953c87c65819073af1b01858bc4781ca6ac6b11). Exact-head MyVR CI and Android host package workflows passed:
 
-- [MyVR CI #48237288607](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48237288607).
-- [Quest 2 Android Host #48237288679](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48237288679).
-- [Sith Policy #48237288611](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48237288611).
+- [MyVR CI #48468953393](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48237288607).
+- [Quest 2 Android Host #48468953388](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48237288679).
+- [Sith Policy #48468953413](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48237288611).
 
 The live branch inventory is 16, above the required `development` + `master` pair. No branch was deleted or rewritten; cleanup remains owner-controlled. The whitespace-normalized spatial-observation lookup regression is included in this exact-head validation.
 
-The last completed Pages review artifact is [Pages Preview #48202155544](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48202155544), which validated and uploaded the 6,487-byte Arrival Bay artifact (SHA-256 `b3b519cd9e802c4ffb39771f41b5f47053183ff75d31827b4a63c830311826be`). That artifact predates the five-station walkthrough. The current checkpoint [15441aa](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/15441aa7aefe8712027da647c1421a523ffd0d47) has Pages Preview [#48452703919](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48452703919) queued, with MyVR CI [#48452703980](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48452703980), Quest 2 Android Host [#48452703913](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48452703913), and Sith Policy [#48452703928](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48452703928) also queued/pending. These have not yet completed. The workflow only validates/uploads an artifact; it does not deploy GitHub Pages.
+The latest completed Pages review artifact is [Pages Preview #48454530445](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48454530445), built from `d70cebb`. Its 7,532-byte artifact was downloaded and inspected; it contains the five-beat arrival sequence, responsive accessible station walkthrough, and explicit statements that the browser page is not headset output. The workflow validates/uploads an artifact only; it does not deploy GitHub Pages.
 
 ## Explicit non-claims
 
 This browser preview does not connect to a headset, run FSM_COS or FSM_Execution, resolve canonical Experience artifacts, display live OpenXR telemetry, render live Renderer/Visualize output, submit a projection layer, or prove physical Quest compatibility.
 
-The Android source executes runtime-paced OpenXR frames and locates primary-stereo views. The current source candidate also enumerates native view configurations and Vulkan formats, applies the portable selection contract, creates separate left/right swapchains, enumerates their Vulkan images, and acquires/waits/releases one image per eye on renderable frames. Exact-head build verification is pending. The portable frame guard now refuses projection preparation until both eye images are explicitly marked rendered after waiting and before release. The Android host does not yet have a renderer to satisfy that gate. Projection-layer submission and scene rendering remain unimplemented; frames still submit zero layers. The portable spatial observation core validates timestamped poses, coordinate-frame transforms, confidence and tracking-loss state, and per-effector ordering; live Android controller/hand acquisition remains pending. The activity displays diagnostic status text; it is not yet the actual Moniker Experience.
+The Android source executes runtime-paced OpenXR frames and locates primary-stereo views. The current source also enumerates native view configurations and Vulkan formats, applies the portable selection contract, creates separate left/right swapchains, enumerates their Vulkan images, and acquires/waits/releases one image per eye on renderable frames. Exact-head Android build and APK packaging passed at `9953c87`. The portable frame guard now refuses projection preparation until both eye images are explicitly marked rendered after waiting and before release. The Android host does not yet have a renderer to satisfy that gate. Projection-layer submission and scene rendering remain unimplemented; frames still submit zero layers. The portable spatial observation core validates timestamped poses, coordinate-frame transforms, confidence and tracking-loss state, and per-effector ordering; live Android controller/hand acquisition remains pending. The activity displays diagnostic status text; it is not yet the actual Moniker Experience.
 
 ## Upstream gates
 
