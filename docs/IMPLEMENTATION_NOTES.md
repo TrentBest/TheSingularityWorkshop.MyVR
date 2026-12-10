@@ -128,19 +128,20 @@ The identity/artifact contract is tracked by [Experiences #74](https://github.co
 
 ## Exact-development verification
 
-At the prior stereo-selection implementation revision [`7481a64`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/7481a64bee4c612bfcca7e246b0bbc4d809cb5dc), MyVR CI [#47987343877](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47987343877) and Quest 2 Android Host [#47987343841](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/47987343841) passed. The later documentation checkpoint [`c757f8b`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/c757f8b5425c2a79a3c7ced89988face2f11ead1) passed MyVR CI [#48010987375](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48010987375), Quest 2 Android Host [#48010987428](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48010987428), and Sith Policy [#48010987360](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48010987360).
+The latest fully verified implementation checkpoint is [`24fb724`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/24fb724adc55341d980c91a2e51c3a18e392b20b):
 
-### Spatial observation increment
+- [MyVR CI #48237288607](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48237288607) — passed.
+- [Quest 2 Android Host #48237288679](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48237288679) — passed.
+- [Sith Policy #48237288611](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48237288611) — passed.
+- The live branch inventory now contains exactly `development` and `master`.
 
-- Core implementation: [`5940ee4`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/5940ee4134d3a26d0b0ffddbea6fbfa4fef28eed).
-- Deterministic tests: [`0575352`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/057535261a333d8769696929946a5dcb09e8b656).
-- Floating-point test tolerance correction: [`0e50bb7`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/0e50bb75c16200e6937f7a960bb2c486a30bdcff).
-- The first core run [#48202118499](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48202118499) compiled successfully but failed one exact-equality Vector3 assertion (89/90 tests passed). The observed discrepancy was below one micrometre; the assertion now uses a 1e-5 metre tolerance.
-- Corrected core validation [#48202353873](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48202353873) and Android host build [#48202353781](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48202353781) were queued at the corrected source revision. The later documentation head [`9915b59`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/9915b5905f16b447b27fcae9c8fa16b4179aedcf) also has exact-head MyVR CI [#48202393226](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48202393226) and Quest 2 Android Host [#48202393109](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48202393109) queued. Do not report the new spatial slice as green until those runs complete.
+The next development head [`d9fd563`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/d9fd563ac0de07d8042e5a09f11b26167529b81d) refreshes the Quest/Pages/roadmap/README evidence and replaces the Arrival Bay's generic feature cards with five expandable, keyboard-accessible system stations. Its exact-head checks are pending:
 
-### Pages and policy evidence
+- [MyVR CI #48452122730](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48452122730).
+- [Quest 2 Android Host #48452122752](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48452122752).
+- [Sith Policy #48452122828](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48452122828).
+- [Pages Preview #48452122766](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48452122766).
 
-- The refreshed Arrival Bay source passed Pages Preview [#48202155544](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48202155544). The uploaded `myvr-pages-preview` artifact is 6,487 bytes with SHA-256 `b3b519cd9e802c4ffb39771f41b5f47053183ff75d31827b4a63c830311826be`; it expires 2026-12-23. This is a review artifact, not a Pages deployment.
-- Sith Policy [#48202155478](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48202155478) completed successfully, but the live branch inventory is still 16. The required exact pair remains `development` + `master`; no branches were deleted or rewritten.
+The most recent completed Pages artifact [#48202155544](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48202155544) predates the new station walkthrough. The new preview workflow now asserts the five-station structure, native summary controls, reduced-motion/focus affordances, source-owned issue links, and absence of generic feature-grid markup. It uploads a review artifact only; it does not deploy Pages.
 
-All CI and preview evidence above is software/build/artifact evidence. It does not prove physical Quest compatibility, live controller/hand tracking, non-empty projection submission, or visible Moniker rendering.
+These results remain software and artifact evidence. They do not prove physical Quest runtime compatibility, live tracking, swapchain-backed rendering, non-empty projection-layer submission, or visible Moniker output.
