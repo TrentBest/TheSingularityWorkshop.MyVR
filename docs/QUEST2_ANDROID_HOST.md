@@ -61,18 +61,18 @@ The device runtime session is independent of Experience identity; canonical Expe
 
 ## Current exact-head evidence
 
-At development revision [`24fb724`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/24fb724adc55341d980c91a2e51c3a18e392b20b):
+At development revision [`9e49ee1`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/9e49ee1d48e51d3eab1282d5c82f9295c21d1fda):
 
-- [MyVR CI #48237288607](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48237288607) — succeeded.
-- [Quest 2 Android Host #48237288679](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48237288679) — succeeded.
-- [Sith Policy #48237288611](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48237288611) — succeeded.
-- The live branch inventory is 16, above the required `development` + `master` pair. No branch was deleted or rewritten; cleanup remains owner-controlled.
+- [MyVR CI #48469682353](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48469682353) — passed.
+- [Quest 2 Android Host #48469682195](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48469682195) — passed; Android ARM64 APK build/package, immersive manifest, and packaged OpenXR loader checks succeeded.
+- [Sith Policy #48469682269](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48469682269) — evaluator completed, but the live 16-branch inventory remains NON-COMPLIANT with the required `development` + `master` pair.
+- No branch was deleted or rewritten; cleanup remains owner-controlled.
 
-The spatial observation lookup now normalizes source and effector identifiers on both insertion and retrieval; the regression test covers surrounding whitespace. This is portable-core behavior and does not imply live Quest tracking.
+The spatial observation lookup normalizes source and effector identifiers on insertion and retrieval; deterministic regression coverage verifies whitespace-normalized lookup. This is portable-core behavior and does not imply live Quest tracking.
 
-The Pages preview artifact previously passed at [#48202155544](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48202155544), but that artifact predates the current five-station walkthrough. At `9953c87`, [MyVR CI #48468953393](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48468953393) and [Quest 2 Android Host #48468953388](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48468953388) passed. The Android run packaged the ARM64 APK and verified the immersive manifest and OpenXR loader. Pages Preview #48454530445 passed at `d70cebb`; it uploads a review artifact only and does not deploy Pages. Sith Policy #48468953413 completed evaluation, but 16 branches remain NON-COMPLIANT.
+Pages Preview [#48469477094](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48469477094) passed at site revision `038a297`; its artifact was inspected. The workflow uploads a review artifact only and does not deploy GitHub Pages.
 
-These workflow results establish exact-head software build/test/package and policy evidence. They do not execute the APK on a physical headset, prove runtime extension support, prove a projection layer was submitted, or prove visible output.
+These workflow results establish software build/test/package evidence. They do not execute the APK on a physical headset, prove runtime extension support, prove a projection layer was submitted, or prove visible output.
 
 ## Path to the first visible Experience
 
