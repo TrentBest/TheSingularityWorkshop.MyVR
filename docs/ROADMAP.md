@@ -24,7 +24,7 @@ FSM_COS composes; FSM_Execution executes composed work through its supported con
 
 **Status: implemented foundation.**
 
-- [x] Portable .NET 8 core project and deterministic test project.
+- [x] Portable .NET 10 core project and deterministic .NET 10 test project.
 - [x] Immutable Experience identity value contract, separate from MyVR session identity.
 - [x] Explicit host-independent session lifecycle and invalid-transition rejection.
 - [x] Device capability snapshot and runtime-adapter seam.
