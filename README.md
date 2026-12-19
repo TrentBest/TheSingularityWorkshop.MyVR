@@ -4,7 +4,7 @@
 
 [![Sith Policy](assets/sith-policy.svg)](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/workflows/sith-policy.yml)
 
-**MyVR is the VR-device manifestation of The Singularity Workshop.** It is a client host for presenting and interacting with canonical Experiences through VR-capable devices.
+**MyVR is the VR-device manifestation of The Singularity Workshop.** It is a spatial host for presenting, inspecting, and participating in canonical Experiences through VR-capable devices—including immersive authoring, design, construction, configuration, and operation workflows when the owning Experience exposes them. MyVR owns device interaction and presentation; the owning domain retains operation semantics and authoritative state.
 
 ## Where MyVR fits
 
@@ -58,7 +58,7 @@ See [the Quest 2 host implementation record](docs/QUEST2_ANDROID_HOST.md) for th
 
 - **WebApp** — browser manifestation, discovery, distribution, and browser-native capabilities.
 - **AnyApp** — separate desktop manifestation, local services, persistence, artifact caching, and explicitly delegated computation.
-- **MyVR** — immersive VR presentation, spatial interaction, and device capabilities.
+- **MyVR** — immersive presentation, spatial interaction, inspection, and creation workflows through device capabilities.
 
 These hosts can participate in one Experience without duplicating its canonical identity or requiring identical renderers. AnyApp is optional and is not hosted inside MyVR or required for MyVR startup.
 
