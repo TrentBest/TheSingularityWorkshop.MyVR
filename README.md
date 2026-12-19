@@ -54,13 +54,17 @@ This is a **native swapchain foundation candidate**, not a rendered VR Experienc
 
 See [the Quest 2 host implementation record](docs/QUEST2_ANDROID_HOST.md) for the precise implemented surface and remaining gates.
 
-## Peer manifestations
+## Manifest-first, multi-host convergence
 
-- **WebApp** — browser manifestation, discovery, distribution, and browser-native capabilities.
-- **AnyApp** — separate desktop manifestation, local services, persistence, artifact caching, and explicitly delegated computation.
-- **MyVR** — immersive presentation, spatial interaction, inspection, and creation workflows through device capabilities.
+One Experience manifest defines canonical identity and capability requirements; FSM_COS resolves and composes it; FSM_Execution owns shared runtime work; independent hosts supply their environment-specific capabilities.
 
-These hosts can participate in one Experience without duplicating its canonical identity or requiring identical renderers. AnyApp is optional and is not hosted inside MyVR or required for MyVR startup.
+- **AnyApp** — desktop manifestation: local services, persistence, artifact caching, authoring, and delegated workstation capabilities.
+- **WebApp** — browser manifestation: discovery, distribution, collaboration, and browser-native capabilities.
+- **MyVR** — immersive manifestation: OpenXR lifecycle, stereo presentation, tracking, spatial interaction, inspection, and creation.
+- **ServerApp** — optional governed remote-compute manifestation for bounded simulation, world generation, AI, and suitable GPU workloads.
+- **ConsoleApp** — headless/operator manifestation for automation, diagnostics, batch execution, and command workflows.
+
+These hosts are cooperating manifestations, not five copies of the domain. The target architecture is being integrated incrementally; this list does not claim a complete shared-manifest runtime across all five today. AnyApp and ServerApp are optional to MyVR startup. Frame-critical tracking, interaction, and presentation remain local to the headset.
 
 The canonical Experience artifact identity is **BundleId + Version + ContentHash**. A MyVR immersive session has a separate session identity. MyVR must obtain canonical artifact identity from Experiences; a Git blob SHA or local display identifier is not a substitute.
 
@@ -70,14 +74,14 @@ FSM_Execution owns shared execution lifecycle for composed runtime work through 
 
 Frame-critical pose response, rendering, and immediate interaction must remain viable locally on the headset. Optional companion work must be explicitly negotiated, bounded, and non-frame-critical.
 
-## Pages preview
+## Pages experience and deployment
 
-The [MyVR Arrival Bay](site/index.html) is a silent, five-beat browser arrival followed by a keyboard-accessible, expandable systems walkthrough. Visitors inspect the identity → composition → execution → immersive manifestation → spatial-observation path, with links to the owning contracts. It is an authored browser preview—not a headset session, live Renderer/Visualize output, or an executable Experience.
+The [MyVR Arrival Bay](site/index.html) is a silent, five-beat browser arrival followed by a keyboard-accessible convergence map and systems walkthrough. It explains the manifest → FSM_COS → FSM_Execution → five-host capability path. It is an authored browser orientation—not a headset session, live Renderer/Visualize output, or executable Experience.
 
 - [Pages experience contract and evidence limits](docs/PAGES_EXPERIENCE.md)
-- [Pages preview validation workflow](.github/workflows/pages-preview.yml)
+- [GitHub Pages deployment workflow](.github/workflows/pages-preview.yml)
 
-The workflow validates and uploads a review artifact only. It does **not** deploy GitHub Pages. StoryBuilder retains authority over the canonical destination ID and route.
+Pushes to `development` that touch the site, its contract, or deployment workflow validate and deploy `site/` to GitHub Pages. Pull requests validate without publishing. A successful deployment run and its URL are the publication evidence; a validation pass alone is not. StoryBuilder retains authority over canonical destination IDs and visitor routes.
 
 ## Theory and implementation
 
@@ -94,7 +98,7 @@ Last verified exact-head source/build checkpoint before the subsequent documenta
 
 The native swapchain source remains a foundation candidate, not a rendered VR Experience. The host still submits zero projection layers; no Vulkan draw, canonical Experience resolver, live controller/hand acquisition, or Moniker → Workshop transition is implemented. Pages Preview [#48469477094](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48469477094) passed at site revision `038a297` and its artifact was inspected. It is a browser preview artifact only; no Pages deployment has occurred.
 
-The previous Pages preview [#48202155544](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48202155544) predates the five-station walkthrough. The new preview workflow checks the station structure, native accessible controls, reduced-motion/focus affordances, source-owned issue links, and absence of generic feature-grid markup. The workflow uploads a review artifact only; it does **not** deploy GitHub Pages. None of the available CI/artifact checks proves physical Quest compatibility or visible Moniker presentation.
+The historical Pages preview [#48469477094](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48469477094) validated an earlier browser artifact; it was not a deployment. The current workflow now deploys from `development` after validating the accessible arrival sequence, five system stations, five-host convergence content, source-owned engineering links, and JavaScript syntax. The first deployment from this new workflow is pending its exact-head run. None of the browser or Android build checks proves physical Quest compatibility or visible Moniker presentation.
 
 ---
 <p align="center">
