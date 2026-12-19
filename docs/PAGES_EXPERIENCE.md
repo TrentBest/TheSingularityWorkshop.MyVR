@@ -28,11 +28,13 @@ The page is an **arrival bay / evidence console**, not a simulated headset. It u
 
 ## Source and validation evidence
 
-Current verified development checkpoint is [`9e49ee1`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/9e49ee1d48e51d3eab1282d5c82f9295c21d1fda). Exact-head checks passed:
+Current exact-head software checkpoint is [`c78b97e`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/c78b97e44e19f6a7713b786cf92331a39c83c47f). All three repository workflows ran against that commit:
 
-- [MyVR CI #48469682353](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48469682353).
-- [Quest 2 Android Host #48469682195](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48469682195), including ARM64 APK packaging, immersive manifest validation, and packaged OpenXR loader verification.
-- [Sith Policy #48469682269](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48469682269) completed evaluation, but 16 branches remain NON-COMPLIANT with the required `development` + `master` pair. No branch was deleted or rewritten.
+- [MyVR CI #49072159430](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/49072159430) — passed.
+- [Quest 2 Android Host #49072159415](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/49072159415) — passed, including ARM64 APK packaging, immersive manifest validation, and packaged OpenXR loader verification.
+- [Sith Policy #49072159429](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/49072159429) executed its evaluator successfully, but 16 branches remain NON-COMPLIANT with the required `development` + `master` pair. No branch was deleted or rewritten.
+
+The c78b97e change is documentation-only; the Quest renderer/projection-layer gate described below remains open.
 
 The latest Pages review artifact is [Pages Preview #48469477094](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48469477094), built from site revision `038a297`; the artifact was inspected. It is an artifact-only preview, not a Pages deployment.
 
