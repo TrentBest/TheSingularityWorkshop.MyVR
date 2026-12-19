@@ -1,6 +1,6 @@
 # Experience Manifestation
 
-An Experience is independent of its client. The same immutable Experience identity may be manifested through WebApp, AnyApp, or MyVR. Each host supplies a different environment and capability set; none becomes the canonical owner of Experience meaning.
+An Experience is independent of its client. The same immutable Experience identity may be manifested through AnyApp, WebApp, MyVR, ServerApp, and ConsoleApp. Each host supplies a different environment and capability set; none becomes the canonical owner of Experience meaning.
 
 ## Composition, execution, and manifestation
 
@@ -22,11 +22,11 @@ Experience definition / manifest + configuration
                       |
              host capability adapters
                       |
-          +-----------+-----------+
-          |           |           |
-        WebApp      AnyApp       MyVR
-        browser     desktop      VR device
-                                OpenXR / Vulkan
+       +------+------+------+------+------+
+       |      |      |      |      |      |
+     AnyApp WebApp  MyVR Server Console
+     desktop browser headset remote headless
+                       OpenXR compute operator
 ```
 
 **FSM_COS composes the runtime. FSM_Execution executes composed work. The host connects that execution to its environment.** MyVR is one such host; it owns the VR device/session boundary, not the shared composition or execution kernel.
@@ -80,15 +80,9 @@ FSM_Execution and the MyVR frame loop cooperate at a deliberate boundary: shared
 
 ## Capability combinations
 
-Valid Experience arrangements may include:
-- MyVR
-- WebApp + MyVR
-- AnyApp
-- AnyApp + MyVR
-- WebApp + AnyApp
-- WebApp + AnyApp + MyVR
+Valid Experience arrangements may include any useful combination of AnyApp, WebApp, MyVR, ServerApp, and ConsoleApp. The manifest declares requirements and delegation boundaries; composition and execution resolve the shared runtime; each participating host supplies its own capabilities. These are cooperating manifestations, not five copies of Experience semantics.
 
-These are examples, not a fixed list. The Experience declares requirements; the coordination layer evaluates available capabilities.
+The five-host convergence is an architectural target under incremental implementation. Do not claim every host currently loads and executes the same manifest end-to-end until each host adapter and the shared contracts are demonstrated by source and integration evidence.
 
 ## Session and state ownership
 
@@ -100,7 +94,7 @@ Conflicts are resolved by protocol semantics, not by whichever client sends last
 
 ## Simultaneous participation
 
-All manifestations may participate in one Experience at the same time. MyVR may provide frame-critical immersive interaction, WebApp may provide browser-native capabilities, and AnyApp may provide desktop computation, persistence, or artifact services. Each remains an independent host even while coordinated.
+All manifestations may participate in one Experience at the same time. MyVR may provide frame-critical immersive interaction, WebApp browser-native capabilities, AnyApp desktop computation/persistence, ServerApp bounded remote compute, and ConsoleApp operator or batch workflows. Each remains an independent host even while coordinated.
 
 ## Co-entanglement
 
