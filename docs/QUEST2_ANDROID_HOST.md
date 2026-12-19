@@ -61,11 +61,11 @@ The device runtime session is independent of Experience identity; canonical Expe
 
 ## Current exact-head evidence
 
-At exact development revision [`c78b97e`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/c78b97e44e19f6a7713b786cf92331a39c83c47f), all three repository workflows ran against that commit:
+At exact development revision [`7974cf7`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/7974cf7962c813b76bdab6c9af4bee5f166b4068), all three repository workflows ran against that commit:
 
-- [MyVR CI #49072159430](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/49072159430) — passed.
-- [Quest 2 Android Host #49072159415](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/49072159415) — passed; Android ARM64 APK build/package, immersive manifest, and packaged OpenXR loader checks succeeded.
-- [Sith Policy #49072159429](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/49072159429) — evaluator executed successfully, but policy status remains NON-COMPLIANT: 16 branches exist instead of exactly `development` + `master`.
+- [MyVR CI #50462920758](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/50462920758) — passed.
+- [Quest 2 Android Host #50462920731](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/50462920731) — passed; Android ARM64 APK build/package, immersive manifest, and packaged OpenXR loader checks succeeded.
+- [Sith Policy #50462920744](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/50462920744) — evaluator executed successfully, but policy status remains NON-COMPLIANT: 16 branches exist instead of exactly `development` + `master`.
 - No branch was deleted or rewritten; cleanup remains owner-controlled.
 
 This checkpoint includes a documentation-only ServerApp companion-boundary clarification after the native swapchain implementation. It does not represent a new renderer or projection-layer integration.
