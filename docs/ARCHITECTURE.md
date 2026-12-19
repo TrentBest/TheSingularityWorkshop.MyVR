@@ -53,14 +53,15 @@ The host connects the two. A MicroBundle's composed behavior can participate in 
 
 ## Host capabilities and peer manifestations
 
-WebApp, AnyApp, and MyVR are peer client/application hosts. Each consumes shared contracts and supplies its own runtime-specific adapters, presentation, and environment lifecycle.
+AnyApp, WebApp, MyVR, ServerApp, and ConsoleApp are cooperating host manifestations of the same manifest-defined Experience. They consume shared identity, composition, and execution contracts while supplying different runtime adapters, presentation, and environment lifecycle. ServerApp and ConsoleApp are host roles in the same architecture, not alternate owners of Experience semantics.
 
-- **WebApp** supplies browser reach, discovery, distribution, browser APIs, and browser-side capabilities.
-- **AnyApp** supplies desktop-local services, persistence, artifact caching, and explicitly delegated computation.
-- **MyVR** supplies immersive presentation, spatial interaction, and device capabilities.
-- **ServerApp** may offer optional remote computation; it is not a fourth client manifestation.
+- **AnyApp** supplies desktop-local services, persistence, artifact caching, authoring, and explicitly delegated workstation computation.
+- **WebApp** supplies browser reach, discovery, distribution, collaboration, browser APIs, and browser-side capabilities.
+- **MyVR** supplies immersive presentation, spatial interaction, tracking, and device capabilities.
+- **ServerApp** supplies optional governed remote compute for bounded simulation, world generation, AI, and suitable GPU workloads.
+- **ConsoleApp** supplies headless/operator-facing automation, diagnostics, batch execution, and command workflows.
 
-An Experience may use one or several hosts according to creator-declared requirements. There is no fixed capability ladder.
+An Experience may use one or several hosts according to creator-declared requirements. The manifest and composition layer determine required, preferred, optional, delegable, and frame-critical capabilities. There is no fixed capability ladder; MyVR remains independently useful without AnyApp or ServerApp.
 
 ## Responsibilities
 
