@@ -51,7 +51,7 @@ The current Android host does **not** yet populate this contract from live contr
 
 The portable core now models each runtime-reported primary-stereo view configuration with validated recommended/maximum image dimensions and sample counts. `ImmersiveSwapchainSelection.SelectPrimaryStereo` selects one common single-layer configuration to apply to the separate left- and right-eye swapchains, clamps dimensions to limits supported by both eyes, chooses a caller-preferred format only when the runtime reports it, and uses a common recommended sample count. Format identifiers remain opaque host/runtime tokens; no OpenXR or Vulkan enum enters MyVR.Core.
 
-This portable selector is connected to the native Android host: it enumerates primary-stereo view descriptors and Vulkan formats, selects a common configuration, creates separate left/right OpenXR swapchains, enumerates runtime-owned `SwapchainImageVulkan2KHR` images, and performs per-renderable-frame acquire/wait/release for both eyes. Exact-head Android build and ARM64 APK packaging passed at [`c78b97e`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/c78b97e44e19f6a7713b786cf92331a39c83c47f) ([run #49072159415](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/49072159415)). No rendering or projection layer is submitted.
+This portable selector is connected to the native Android host: it enumerates primary-stereo view descriptors and Vulkan formats, selects a common configuration, creates separate left/right OpenXR swapchains, enumerates runtime-owned `SwapchainImageVulkan2KHR` images, and performs per-renderable-frame acquire/wait/release for both eyes. Exact-head Android build and ARM64 APK packaging passed at [`7974cf7`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/7974cf7962c813b76bdab6c9af4bee5f166b4068) ([run #50462920731](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/50462920731)). No rendering or projection layer is submitted.
 
 ## Stereo frame contract
 
@@ -128,11 +128,11 @@ The identity/artifact contract is tracked by [Experiences #74](https://github.co
 
 ## Exact-development verification
 
-The last verified exact-head development checkpoint before the current documentation alignment is [`c78b97e`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/c78b97e44e19f6a7713b786cf92331a39c83c47f):
+The last verified exact-head source/build checkpoint before the subsequent documentation-only alignment is [`7974cf7`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/7974cf7962c813b76bdab6c9af4bee5f166b4068):
 
-- [MyVR CI #49072159430](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/49072159430) — passed.
-- [Quest 2 Android Host #49072159415](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/49072159415) — passed; Android ARM64 APK packaging, immersive manifest validation, and packaged OpenXR loader verification all succeeded.
-- [Sith Policy #49072159429](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/49072159429) — evaluator executed successfully, but the repository remains NON-COMPLIANT with 16 branches instead of the required `development` + `master` pair.
+- [MyVR CI #50462920758](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/50462920758) — passed.
+- [Quest 2 Android Host #50462920731](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/50462920731) — passed; Android ARM64 APK packaging, immersive manifest validation, and packaged OpenXR loader verification all succeeded.
+- [Sith Policy #50462920744](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/50462920744) — evaluator executed successfully, but the repository remains NON-COMPLIANT with 16 branches instead of the required `development` + `master` pair.
 - No branch was deleted or rewritten; branch cleanup remains owner-controlled.
 
 Pages Preview [#48469477094](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48469477094) passed at site revision `038a297`; its artifact was inspected. This was artifact-only validation, not a Pages deployment.
