@@ -5,4 +5,19 @@
     <Nullable>enable</Nullable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
+
+  <PropertyGroup Condition="'$(WorkshopUseRepositorySources)' == 'true'">
+    <DefineConstants>$(DefineConstants);WORKSHOP_REPOSITORY_SOURCES</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\TheSingularityWorkshop.Experiences\src\Contracts\TheSingularityWorkshop.Experiences.Contracts.csproj"
+                      Condition="'$(WorkshopUseRepositorySources)' == 'true'" />
+  </ItemGroup>
+
+  <Target Name="ValidateExperienceRepositorySource" BeforeTargets="PrepareForBuild"
+          Condition="'$(WorkshopUseRepositorySources)' == 'true'">
+    <Error Condition="!Exists('..\..\..\TheSingularityWorkshop.Experiences\src\Contracts\TheSingularityWorkshop.Experiences.Contracts.csproj')"
+           Text="Workshop source mode requires sibling TheSingularityWorkshop.Experiences on development." />
+  </Target>
 </Project>
