@@ -58,6 +58,20 @@ The host receives the composed runtime and supplies adapters/capabilities for it
 
 FSM_Execution owns shared execution lifecycle/orchestration for composed work through its supported contracts. MyVR invokes and integrates that shared execution through a host adapter; it does not create a duplicate executor.
 
+## Immersive interaction, inspection, and creation
+
+MyVR is not limited to passive viewing. It is a spatial host for Experiences that let a participant inspect, navigate, manipulate, design, build, configure, operate, and collaborate inside Workshop content. The headset's tracked view, hands/controllers, spatial pointing, world-space interfaces, audio, and haptics can make those workflows immersive rather than flattening them into a conventional screen.
+
+The ownership boundary remains explicit:
+
+- MyVR owns device observations, spatial input normalization, focus/selection/pointer mechanics, interaction lifecycle, host-side presentation, and delivery of validated semantic intents to the relevant Experience capability.
+- The owning Experience/domain owns the meaning of an operation, authorization, validation, authoritative state changes, persistence, and resulting evidence.
+- Renderer owns observer-relative representation and draw intent; Visualize owns resource resolution and backend execution.
+- StoryBuilder owns authored visitor passage and canonical scene/beat identities, not MyVR.
+- FSM_UserIO and other shared contracts may supply input observations and semantic interaction vocabulary; MyVR must adapt them rather than create competing domain rules.
+
+A creation workflow may therefore be fully immersive while its project model, construction rules, and publication authority remain in their owning domains. AnyApp and ServerApp may assist with explicitly delegated non-frame-critical work, but they are optional and cannot be required for headset responsiveness.
+
 ## Real-time boundary
 
 The OpenXR frame loop remains MyVR-owned. Waiting for the runtime frame, beginning/ending the frame, locating views, acquiring/releasing swapchain images, and submitting projection layers are device-runtime responsibilities. They are not replaced by a generic workflow runner.
