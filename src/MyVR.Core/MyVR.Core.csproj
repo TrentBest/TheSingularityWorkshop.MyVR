@@ -13,15 +13,11 @@
   <ItemGroup>
     <ProjectReference Include="..\..\..\TheSingularityWorkshop.Experiences\src\Contracts\TheSingularityWorkshop.Experiences.Contracts.csproj"
                       Condition="'$(WorkshopUseRepositorySources)' == 'true'" />
-    <ProjectReference Include="..\..\..\TheSingularityWorkshop.Gestures\src\TheSingularityWorkshop.Gestures\TheSingularityWorkshop.Gestures.csproj"
-                      Condition="'$(WorkshopUseRepositorySources)' == 'true'" />
   </ItemGroup>
 
   <Target Name="ValidateExperienceRepositorySource" BeforeTargets="PrepareForBuild"
           Condition="'$(WorkshopUseRepositorySources)' == 'true'">
     <Error Condition="!Exists('..\..\..\TheSingularityWorkshop.Experiences\src\Contracts\TheSingularityWorkshop.Experiences.Contracts.csproj')"
            Text="Workshop source mode requires sibling TheSingularityWorkshop.Experiences on development." />
-    <Error Condition="!Exists('..\..\..\TheSingularityWorkshop.Gestures\src\TheSingularityWorkshop.Gestures\TheSingularityWorkshop.Gestures.csproj')"
-           Text="Workshop source mode requires sibling TheSingularityWorkshop.Gestures on development." />
   </Target>
 </Project>
