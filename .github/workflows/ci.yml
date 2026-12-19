@@ -47,13 +47,6 @@ jobs:
           ref: development
           path: TheSingularityWorkshop.Experiences
 
-      - name: Check out Gestures spatial affordance contract
-        uses: actions/checkout@v4
-        with:
-          repository: TrentBest/TheSingularityWorkshop.Gestures
-          ref: development
-          path: TheSingularityWorkshop.Gestures
-
       - name: Set up .NET 10
         uses: actions/setup-dotnet@v4
         with:
