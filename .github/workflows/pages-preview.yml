@@ -81,9 +81,15 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      pages: write
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+
+      - name: Enable GitHub Pages for this repository
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
 
       - name: Upload GitHub Pages artifact
         uses: actions/upload-pages-artifact@v3
