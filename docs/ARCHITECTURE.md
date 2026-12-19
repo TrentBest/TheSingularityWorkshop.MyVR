@@ -4,7 +4,7 @@
 
 ![MyVR capability arrangement](assets/myvr-capability-arrangement.svg)
 
-**MyVR is the VR-device manifestation of The Singularity Workshop.** It is a client host for presenting and interacting with Workshop Experiences through VR-capable devices. It is not a second FSM_COS, a replacement for AnyApp, or the canonical owner of Experience state.
+**MyVR is the VR-device manifestation of The Singularity Workshop.** It is a spatial host for presenting, inspecting, and participating in Workshop Experiences through VR-capable devices. It can host immersive authoring, design, construction, configuration, and operation workflows when the owning Experience exposes them. MyVR owns device interaction and presentation, not the operation semantics or authoritative project state. It is not a second FSM_COS, a replacement for AnyApp, or the canonical owner of Experience state.
 
 ## The complete runtime path
 
@@ -72,6 +72,7 @@ MyVR owns:
 - Device-specific controller/hand observations normalized into named, timestamped spatial frames with tracking confidence and explicit tracking-loss state; coordinate-frame conversion and per-effector timestamp ordering remain host-adapter responsibilities.
 - Headset/controller/hand tracking acquisition and input mapping (native Quest acquisition remains pending).
 - VR spatial presentation, interaction, haptics, and spatial audio.
+- Spatial selection, manipulation, world-space interaction surfaces, and delivery of semantic intents to the owning Experience for immersive inspection/creation workflows.
 - Host adapters that connect the shared execution result to VR capabilities.
 - Graceful recovery when device/runtime services become unavailable.
 
