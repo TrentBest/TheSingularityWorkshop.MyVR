@@ -3,10 +3,6 @@ name: MyVR GitHub Pages
 on:
   push:
     branches: [development]
-    paths:
-      - 'site/**'
-      - 'docs/PAGES_EXPERIENCE.md'
-      - '.github/workflows/pages-preview.yml'
   pull_request:
     paths:
       - 'site/**'
@@ -80,7 +76,7 @@ jobs:
           node --check /tmp/myvr-pages.js
 
   deploy:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/development' || github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/development'
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/development'
     needs: validate
     runs-on: ubuntu-latest
     environment:
