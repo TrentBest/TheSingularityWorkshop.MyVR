@@ -70,6 +70,8 @@ The canonical Experience artifact identity is **BundleId + Version + ContentHash
 
 The optional `WorkshopUseRepositorySources=true` build path consumes the authoritative Experiences schema-v1 parser and snapshots all artifact roots and capability ranges. MyVR CI checks this path against the sibling Experiences `development` source. This does not yet retrieve artifact bytes, compose a RuntimeAssembly, or execute an Experience; it adds no NuGet dependency.
 
+MyVR's portable spatial-observation contract is aligned with the host-input fields used by Gestures' spatial-affordance evaluator. A direct evaluator adapter is deliberately gated on CiAi #21's exact-commit dependency-policy approval; MyVR does not add a Gestures or FSM_UserIO dependency ahead of that gate.
+
 ## Execution versus the VR frame loop
 
 FSM_Execution owns shared execution lifecycle for composed runtime work through its supported contracts. MyVR owns the real-time device boundary: OpenXR session lifecycle, frame timing, stereo views, swapchain images, frame submission, tracking, input, and headset presentation. The OpenXR frame loop is not a replacement for FSM_Execution, and FSM_Execution is not a headset frame scheduler.
