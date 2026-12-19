@@ -37,7 +37,7 @@ FSM_COS composes; FSM_Execution executes composed work through its supported con
 - [x] Portable stereo frame/image lifecycle guard and deterministic tests.
 - [x] Host-independent primary-stereo view-configuration validation and common swapchain format/dimension/sample selection contract.
 - [x] Portable spatial observation values with source/effector identity, monotonic timestamps, named coordinate frames, tracking confidence/loss state, rigid frame conversion, and per-effector ordering tests; source/effector lookup applies the same identity normalization as observation creation, with a regression test.
-- [x] Enumerate native primary-stereo view configurations and Vulkan formats, apply the portable selection contract, create separate left/right swapchains, and enumerate runtime-owned Vulkan images (source-integrated and exact-head Android build/package verified at `9e49ee1`).
+- [x] Enumerate native primary-stereo view configurations and Vulkan formats, apply the portable selection contract, create separate left/right swapchains, and enumerate runtime-owned Vulkan images.
 - [x] Core CI and Android APK build/package workflows.
 
 Still required in this phase:
@@ -64,11 +64,11 @@ Open Experience 0 by default, render the actual authored Moniker Experience, and
 
 ## Phase 5 — Quest rendering pipeline
 
-**Current sub-gate:** runtime-paced frames, primary-stereo view location, native stereo swapchain/image enumeration, per-renderable-frame acquire/wait/release for both eyes, and a portable rendered-eye projection-readiness gate are source-integrated. Exact-head Android build and APK packaging passed at `9e49ee1`; no Vulkan drawing or projection presentation is implemented.
+**Current sub-gate:** runtime-paced frames, primary-stereo view location, native stereo swapchain/image enumeration, per-renderable-frame acquire/wait/release for both eyes, and a portable rendered-eye projection-readiness gate are source-integrated. Exact-head Android build and APK packaging passed at `c78b97e`; no Vulkan drawing or projection presentation is implemented.
 
 - [x] Enumerate runtime-supported primary-stereo view descriptors and swapchain formats; apply the portable selector.
 - [x] Create separate left/right swapchains and enumerate runtime-owned Vulkan images.
-- [x] Implement per-renderable-frame acquire/wait/release for each eye, guarded by `ImmersiveFrameSubmission` (source-integrated and exact-head Android build/package verified at `9953c87`).
+- [x] Implement per-renderable-frame acquire/wait/release for each eye, guarded by `ImmersiveFrameSubmission` (source-integrated and exact-head Android build/package verified at `c78b97e`).
 - [x] Require both eye images to be marked rendered after wait and before release before the portable guard permits projection-layer preparation.
 - [ ] Build projection views from runtime-located poses/FOV and acquired image subresources.
 - [ ] Submit the projection layer through `xrEndFrame`.
@@ -83,9 +83,9 @@ Connect MyVR to AnyApp only when the Experience requires or benefits from deskto
 
 AnyApp remains a separate optional desktop process. Frame-critical work remains local.
 
-## Phase 7 — Shared Experience and spatial depth
+## Phase 7 — Immersive participation and creation
 
-Demonstrate the same canonical Experience across WebApp, AnyApp, and MyVR. Expand observer/camera model, spatial layout, detail horizon, interaction horizon, controller/hand interaction, and appropriate audio/haptic affordances.
+Demonstrate the same canonical Experience across WebApp, AnyApp, and MyVR while preserving each host's authority boundary. Expand observer/camera model, spatial layout, detail horizon, and interaction horizon. Implement controller/hand input, world-space GUI, spatial selection/manipulation, and semantic intent delivery so MyVR can host immersive inspection, authoring, design, construction, configuration, and operation workflows. The owning Experience/domain remains authoritative for validation, state mutation, persistence, and outcomes. Add appropriate audio/haptic affordances.
 
 ## Phase 8 — Device expansion
 
