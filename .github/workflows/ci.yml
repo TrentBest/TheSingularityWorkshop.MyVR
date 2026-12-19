@@ -31,3 +31,27 @@ jobs:
 
       - name: Test
         run: dotnet test tests/MyVR.Core.Tests/MyVR.Core.Tests.csproj --configuration Release --no-build --logger "trx;LogFileName=myvr-tests.trx"
+
+  experience-manifest-source-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out MyVR
+        uses: actions/checkout@v4
+        with:
+          path: TheSingularityWorkshop.MyVR
+
+      - name: Check out authoritative Experiences contracts
+        uses: actions/checkout@v4
+        with:
+          repository: TrentBest/TheSingularityWorkshop.Experiences
+          ref: development
+          path: TheSingularityWorkshop.Experiences
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build and test MyVR against Experiences source contracts
+        working-directory: TheSingularityWorkshop.MyVR
+        run: dotnet test tests/MyVR.Core.Tests/MyVR.Core.Tests.csproj --configuration Release -p:WorkshopUseRepositorySources=true --logger "trx;LogFileName=myvr-experience-manifest-tests.trx"
