@@ -83,7 +83,7 @@ The [MyVR Arrival Bay](site/index.html) is a silent, five-beat browser arrival f
 - [Pages experience contract and evidence limits](docs/PAGES_EXPERIENCE.md)
 - [GitHub Pages deployment workflow](.github/workflows/pages-preview.yml)
 
-Pushes to `development` that touch the site, its contract, or deployment workflow validate and deploy `site/` to GitHub Pages. Pull requests validate without publishing. A successful deployment run and its URL are the publication evidence; a validation pass alone is not. StoryBuilder retains authority over canonical destination IDs and visitor routes.
+Every push to `development` validates and deploys `site/` to GitHub Pages; pull requests validate without publishing. The Pages lane checks the browser artifact independently of Android/application CI and branch cleanup so a source or headset workstream cannot hide the latest browser preview. A successful deployment run and its URL are the publication evidence; a validation pass alone is not. StoryBuilder retains authority over canonical destination IDs and visitor routes.
 
 ## Theory and implementation
 
