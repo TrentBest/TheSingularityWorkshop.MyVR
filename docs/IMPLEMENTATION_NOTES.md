@@ -11,6 +11,17 @@ The current `development` source contains:
 - `src/MyVR.Quest2.Android`, a separate .NET 10 Android ARM64 application. Android/OpenXR/Vulkan types remain outside the portable core.
 - Separate core CI and Android host workflows. The Android workflow builds/publishes a signed ARM64 APK and verifies the manifest and packaged Khronos OpenXR loader.
 
+## Manifest contract consumption (repository-source mode)
+
+MyVR now has an optional source-integration path to the authoritative `TheSingularityWorkshop.Experiences.Contracts` project. Build with `WorkshopUseRepositorySources=true` when the sibling Experiences repository is checked out beside MyVR.
+
+- `ExperienceManifestSnapshotParser` delegates JSON parsing and schema/identity validation to `ExperienceManifest.Parse`; it does not duplicate the Experiences schema.
+- The MyVR snapshot preserves Experience metadata, every immutable artifact root (BundleId + exact version + SHA-256), and each semantic capability requirement/version interval. Multiple roots are never collapsed into one `ExperienceIdentity`.
+- A dedicated CI job checks out the Experiences `development` source and builds/tests this adapter. The ordinary MyVR build remains independently buildable without sibling checkouts.
+- No NuGet dependency or package version is added or published. The source reference is conditional and NuGet remains frozen.
+
+This is the first manifest-consumption seam, not the complete manifest-to-running-Experience pipeline. It does not retrieve or verify artifact bytes, resolve provider ambiguity, materialize dependency closure, call FSM_COS, hand off a RuntimeAssembly to FSM_Execution, choose among hosts, or activate an Experience. Experiences #74 remains authoritative for the immutable published Experience identity/canonical-byte contract; FSM_COS and FSM_Execution retain their own composition/execution boundaries.
+
 ### What the Android host currently does
 
 The Android activity:
