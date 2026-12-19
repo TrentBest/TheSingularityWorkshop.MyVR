@@ -58,6 +58,7 @@ jobs:
               "TheSingularityWorkshop.FSM_Execution/issues/23",
               "TheSingularityWorkshop.MyVR/issues/42",
               "TheSingularityWorkshop.MyVR/issues/47",
+              "TheSingularityWorkshop.CiAi/issues/21",
               "StoryBuilder/issues/21",
           ]
           missing_links = [link for link in required_links if link not in html]
