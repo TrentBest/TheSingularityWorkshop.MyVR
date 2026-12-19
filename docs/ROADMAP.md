@@ -64,11 +64,11 @@ Open Experience 0 by default, render the actual authored Moniker Experience, and
 
 ## Phase 5 — Quest rendering pipeline
 
-**Current sub-gate:** runtime-paced frames, primary-stereo view location, native stereo swapchain/image enumeration, per-renderable-frame acquire/wait/release for both eyes, and a portable rendered-eye projection-readiness gate are source-integrated. Exact-head Android build and APK packaging passed at `c78b97e`; no Vulkan drawing or projection presentation is implemented.
+**Current sub-gate:** runtime-paced frames, primary-stereo view location, native stereo swapchain/image enumeration, per-renderable-frame acquire/wait/release for both eyes, and a portable rendered-eye projection-readiness gate are source-integrated. Exact-head Android build and APK packaging passed at `7974cf7`; no Vulkan drawing or projection presentation is implemented.
 
 - [x] Enumerate runtime-supported primary-stereo view descriptors and swapchain formats; apply the portable selector.
 - [x] Create separate left/right swapchains and enumerate runtime-owned Vulkan images.
-- [x] Implement per-renderable-frame acquire/wait/release for each eye, guarded by `ImmersiveFrameSubmission` (source-integrated and exact-head Android build/package verified at `c78b97e`).
+- [x] Implement per-renderable-frame acquire/wait/release for each eye, guarded by `ImmersiveFrameSubmission` (source-integrated and exact-head Android build/package verified at `7974cf7`).
 - [x] Require both eye images to be marked rendered after wait and before release before the portable guard permits projection-layer preparation.
 - [ ] Build projection views from runtime-located poses/FOV and acquired image subresources.
 - [ ] Submit the projection layer through `xrEndFrame`.
