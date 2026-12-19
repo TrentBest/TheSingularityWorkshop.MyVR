@@ -58,9 +58,9 @@ public static class ExperienceManifestSnapshotParser
             .Select(requirement => new ExperienceCapabilityRequirement(
                 requirement.CapabilityId,
                 ToSnapshot(requirement.ContractVersions.MinimumInclusive),
-                requirement.ContractVersions.MaximumExclusive is null
-                    ? null
-                    : ToSnapshot(requirement.ContractVersions.MaximumExclusive),
+                requirement.ContractVersions.MaximumExclusive is { } maximum
+                    ? ToSnapshot(maximum)
+                    : null,
                 requirement.Required,
                 requirement.Rationale))
             .ToArray();
