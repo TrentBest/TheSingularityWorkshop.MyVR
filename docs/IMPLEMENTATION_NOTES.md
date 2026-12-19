@@ -6,7 +6,7 @@ These notes separate intended architecture from source-proven behavior. A diagra
 
 The current `development` source contains:
 
-- `src/MyVR.Core` targeting .NET 8 with immutable Experience identity values, separate MyVR session identity, a portable immersive-session state machine, device-capability snapshots, a runtime-adapter seam, validated stereo eye pose/FOV values, runtime view-configuration/swapchain selection, spatial observation values, and a per-frame image-lifecycle/projection-readiness guard.
+- `src/MyVR.Core` targeting .NET 10 with immutable Experience identity values, separate MyVR session identity, a portable immersive-session state machine, device-capability snapshots, a runtime-adapter seam, validated stereo eye pose/FOV values, runtime view-configuration/swapchain selection, spatial observation values, and a per-frame image-lifecycle/projection-readiness guard.
 - `tests/MyVR.Core.Tests` with deterministic coverage for identity validation, capability behavior, lifecycle transitions, stereo pose/FOV validation, runtime-reported swapchain descriptor selection, frame sequencing, swapchain-image ownership ordering, rendered-eye projection gating, spatial pose normalization, coordinate-frame conversion, tracking loss, and per-effector timestamp ordering.
 - `src/MyVR.Quest2.Android`, a separate .NET 10 Android ARM64 application. Android/OpenXR/Vulkan types remain outside the portable core.
 - Separate core CI and Android host workflows. The Android workflow builds/publishes a signed ARM64 APK and verifies the manifest and packaged Khronos OpenXR loader.
@@ -135,6 +135,6 @@ The last verified exact-head source/build checkpoint before the subsequent docum
 - [Sith Policy #50462920744](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/50462920744) — evaluator executed successfully, but the repository remains NON-COMPLIANT with 16 branches instead of the required `development` + `master` pair.
 - No branch was deleted or rewritten; branch cleanup remains owner-controlled.
 
-Pages Preview [#48469477094](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48469477094) passed at site revision `038a297`; its artifact was inspected. This was artifact-only validation, not a Pages deployment.
+Pages Preview [#48469477094](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48469477094) passed at site revision `038a297`; its artifact was inspected. This was an earlier artifact-only validation, not a Pages deployment. The current workflow deploys every `development` push; see [Pages Experience](PAGES_EXPERIENCE.md) for the current publication contract.
 
 These results remain software and artifact evidence. They do not prove physical Quest runtime compatibility, live tracking, swapchain-backed rendering, non-empty projection-layer submission, or visible Moniker output.
