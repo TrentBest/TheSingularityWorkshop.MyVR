@@ -37,6 +37,8 @@ FSM_COS composes; FSM_Execution executes composed work through its supported con
 - [x] Portable stereo frame/image lifecycle guard and deterministic tests.
 - [x] Host-independent primary-stereo view-configuration validation and common swapchain format/dimension/sample selection contract.
 - [x] Portable spatial observation values with source/effector identity, monotonic timestamps, named coordinate frames, tracking confidence/loss state, rigid frame conversion, and per-effector ordering tests; source/effector lookup applies the same identity normalization as observation creation, with a regression test.
+- [x] Device-neutral observation contract aligned at the field boundary with Gestures' deterministic spatial evaluator (effector, monotonic timestamp, named frame, metre position, confidence, tracking state); MyVR retains source identity/orientation for host responsibilities.
+- [ ] Add the typed MyVR-to-Gestures evaluator adapter only after CiAi #21's exact-commit dependency-policy gate is implemented and the proposed source/package edge is explicitly approved.
 - [x] Enumerate native primary-stereo view configurations and Vulkan formats, apply the portable selection contract, create separate left/right swapchains, and enumerate runtime-owned Vulkan images.
 - [x] Core CI and Android APK build/package workflows.
 
