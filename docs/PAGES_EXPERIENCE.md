@@ -60,7 +60,7 @@ The page uses a silent five-beat introduction (threshold, identity, composition,
 
 ## Deployment contract
 
-`.github/workflows/pages-preview.yml` now validates the browser experience on pull requests and deploys `site/` to GitHub Pages on pushes to `development` (or a manual dispatch explicitly targeting `development`). The workflow uses the GitHub Pages artifact/deployment actions and a serialized `myvr-pages` deployment group.
+`.github/workflows/pages-preview.yml` validates the browser experience on pull requests and deploys `site/` to GitHub Pages on every push to `development` (or a manual dispatch explicitly targeting `development`). It enables Pages if needed and uses a serialized `myvr-pages` deployment group. The static site validation is the publication gate; Android/application CI and the separate Sith branch-count policy continue independently.
 
 A successful workflow run and its deployment URL are the evidence that a particular revision is published. A successful validation job alone is not deployment evidence. The first deployment after enabling this workflow is still pending.
 
