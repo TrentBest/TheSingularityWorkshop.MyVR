@@ -141,8 +141,8 @@ public sealed class MainActivity : Activity
                 "OpenXR event processing and device-session lifecycle tracking are active.\n" +
                 "The runtime frame loop starts after READY and Android resume; stereo views are located on renderable frames.\n" +
                 $"Primary-stereo swapchains and { _leftEyeSwapchainImages.Length + _rightEyeSwapchainImages.Length } runtime-owned Vulkan images are enumerated.\n" +
-                "Image acquire/wait/release, projection-layer submission, Vulkan scene rendering, canonical Experience resolution, " +
-                "Workshop Moniker presentation, and controller input remain pending.");
+                "Per-eye swapchain image acquire/wait/release is implemented on renderable frames. Projection-layer submission, Vulkan scene rendering, " +
+                "canonical Experience resolution, Workshop Moniker presentation, and live controller/hand input remain pending.");
             Log.Info(
                 LogTag,
                 $"OpenXR session created. Vulkan graphics queue family: {_queueFamilyIndex}.");
