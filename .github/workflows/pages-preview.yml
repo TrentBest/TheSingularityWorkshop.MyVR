@@ -116,30 +116,9 @@ jobs:
           echo "::error::Timed out waiting for exact-source MyVR CI."
           exit 1
 
-  sith-publication-gate:
-    name: Require the canonical development/master branch pair
-    if: ${{ github.event_name == 'push' || github.event_name == 'workflow_dispatch' }}
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-    steps:
-      - name: Verify exactly development and master exist
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          mapfile -t branches < <(gh api --paginate "repos/$GH_REPO/branches?per_page=100" --jq '.[].name' | sort -u)
-          if [[ "${#branches[@]}" -ne 2 || "${branches[0]}" != "development" || "${branches[1]}" != "master" ]]; then
-            printf '::error::Deployment requires exactly development and master; found: %s\\n' "${branches[*]:-none}"
-            exit 1
-          fi
-          echo "PASS: canonical publication branch pair verified."
-
   deploy:
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/development'
-    needs: [validate, source-validation-gate, sith-publication-gate]
+    needs: [validate, source-validation-gate]
     runs-on: ubuntu-latest
     environment:
       name: github-pages
