@@ -5,7 +5,7 @@
 ## Target and dependencies
 
 - Standalone Meta Quest 2 / Android ARM64 target.
-- .NET 10 Android host, referencing the portable .NET 8 MyVR core.
+- .NET 10 Android host, referencing the portable .NET 10 MyVR core and .NET 10 test suite.
 - Silk.NET OpenXR, OpenXR KHR extensions, and Vulkan bindings at 2.23.0.
 - Khronos `openxr_loader_for_android` AAR version 1.1.62.
 - Android, OpenXR, and Vulkan APIs remain in `src/MyVR.Quest2.Android`; they are not referenced by `src/MyVR.Core`.
@@ -72,7 +72,7 @@ This checkpoint includes a documentation-only ServerApp companion-boundary clari
 
 The spatial observation lookup normalizes source and effector identifiers on insertion and retrieval; deterministic regression coverage verifies whitespace-normalized lookup. This is portable-core behavior and does not imply live Quest tracking.
 
-Pages Preview [#48469477094](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48469477094) passed at site revision `038a297`; its artifact was inspected. The workflow uploads a review artifact only and does not deploy GitHub Pages.
+Pages Preview [#48469477094](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48469477094) passed at site revision `038a297`; its artifact was inspected. That historical workflow uploaded a review artifact only. The current workflow deploys every `development` push; see [Pages Experience](PAGES_EXPERIENCE.md).
 
 These workflow results establish software build/test/package evidence. They do not execute the APK on a physical headset, prove runtime extension support, prove a projection layer was submitted, or prove visible output.
 
