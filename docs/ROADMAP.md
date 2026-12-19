@@ -87,7 +87,18 @@ AnyApp remains a separate optional desktop process. Frame-critical work remains 
 
 Demonstrate the same canonical Experience across WebApp, AnyApp, and MyVR while preserving each host's authority boundary. Expand observer/camera model, spatial layout, detail horizon, and interaction horizon. Implement controller/hand input, world-space GUI, spatial selection/manipulation, and semantic intent delivery so MyVR can host immersive inspection, authoring, design, construction, configuration, and operation workflows. The owning Experience/domain remains authoritative for validation, state mutation, persistence, and outcomes. Add appropriate audio/haptic affordances.
 
-## Phase 8 — Device expansion
+## Phase 8 — Workshop domain destinations
+
+After the canonical Moniker → Workshop transition, add domain-owned destinations without moving their simulation or construction authority into MyVR.
+
+- **SingularityBunnies — Living Field Station:** consume the Experiences-owned definition and Bunnies-owned deterministic simulation snapshots/telemetry. Start with a bounded population and verify simulation cost separately from Renderer/Visualize presentation cost. The production path is native domain state → Renderer observation/frame → Visualize borrowed-context Vulkan execution → MyVR stereo presentation; a browser/Three.js exhibit is not a substitute.
+- **ConstructorBots — Construction Foundry:** consume ConstructorBots-owned Simulation entities and worksite/station semantics. Complete one first-person work loop with validated input, Physics contact/grounding, authoritative Simulation updates, Renderer/Visualize presentation, and acknowledged station interaction before expanding vehicles, formations, or large-scale scenes.
+- **Narrative continuity:** consume StoryBuilder-owned destination, scene/revision, authored-beat, route, and atlas identities read-only. Descriptive labels in MyVR are not canonical narrative IDs.
+- **Artifact authority:** Experiences #82 tracks the authored destination definitions; Experiences #74 remains the immutable published artifact/package-byte identity gate. Do not launch a destination whose required immutable identity or resource closure is unavailable.
+
+The first target is a small, fully authoritative and visibly rendered experience—not maximum population or an impressive but non-interactive cinematic.
+
+## Phase 9 — Device expansion
 
 Add additional runtimes and device-specific optimization behind adapters. Preserve the shared Experience identity and execution contracts.
 
