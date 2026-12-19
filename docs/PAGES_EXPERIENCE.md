@@ -80,3 +80,6 @@ The Android source executes runtime-paced OpenXR frames and locates primary-ster
 - [MyVR #47](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/issues/47): spatial gesture-guidance host adapter.
 - [StoryBuilder #21](https://github.com/TrentBest/StoryBuilder/issues/21): shared visitor journey and destination coordination.
 - [Visualize #39](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/issues/39): borrowed OpenXR Vulkan context and runtime-owned swapchain rendering contract.
+
+
+The Pages workflow validates the static preview, waits for exact-source MyVR CI, verifies the canonical `development` + `master` branch pair, and then deploys from `development`. Pull requests produce no deployment. The repository's current branch inventory must contain exactly `development` and `master`; this gate never deletes refs.
