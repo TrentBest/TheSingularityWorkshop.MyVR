@@ -28,13 +28,13 @@ The page is an **arrival bay / evidence console**, not a simulated headset. It u
 
 ## Source and validation evidence
 
-Current exact-head software checkpoint is [`c78b97e`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/c78b97e44e19f6a7713b786cf92331a39c83c47f). All three repository workflows ran against that commit:
+Last verified exact-head source/build checkpoint before the subsequent documentation-only alignment is [`7974cf7`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/7974cf7962c813b76bdab6c9af4bee5f166b4068). All three repository workflows ran against that commit:
 
-- [MyVR CI #49072159430](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/49072159430) — passed.
-- [Quest 2 Android Host #49072159415](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/49072159415) — passed, including ARM64 APK packaging, immersive manifest validation, and packaged OpenXR loader verification.
-- [Sith Policy #49072159429](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/49072159429) executed its evaluator successfully, but 16 branches remain NON-COMPLIANT with the required `development` + `master` pair. No branch was deleted or rewritten.
+- [MyVR CI #50462920758](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/50462920758) — passed.
+- [Quest 2 Android Host #50462920731](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/50462920731) — passed, including ARM64 APK packaging, immersive manifest validation, and packaged OpenXR loader verification.
+- [Sith Policy #50462920744](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/50462920744) executed its evaluator successfully, but 16 branches remain NON-COMPLIANT with the required `development` + `master` pair. No branch was deleted or rewritten.
 
-The c78b97e change is documentation-only; the Quest renderer/projection-layer gate described below remains open.
+The source correction fixes diagnostic wording only; the Quest renderer/projection-layer gate described below remains open.
 
 The latest Pages review artifact is [Pages Preview #48469477094](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48469477094), built from site revision `038a297`; the artifact was inspected. It is an artifact-only preview, not a Pages deployment.
 
