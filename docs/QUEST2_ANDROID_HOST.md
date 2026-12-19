@@ -61,12 +61,14 @@ The device runtime session is independent of Experience identity; canonical Expe
 
 ## Current exact-head evidence
 
-At development revision [`9e49ee1`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/9e49ee1d48e51d3eab1282d5c82f9295c21d1fda):
+At exact development revision [`c78b97e`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/c78b97e44e19f6a7713b786cf92331a39c83c47f), all three repository workflows ran against that commit:
 
-- [MyVR CI #48469682353](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48469682353) — passed.
-- [Quest 2 Android Host #48469682195](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48469682195) — passed; Android ARM64 APK build/package, immersive manifest, and packaged OpenXR loader checks succeeded.
-- [Sith Policy #48469682269](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48469682269) — evaluator completed, but the live 16-branch inventory remains NON-COMPLIANT with the required `development` + `master` pair.
+- [MyVR CI #49072159430](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/49072159430) — passed.
+- [Quest 2 Android Host #49072159415](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/49072159415) — passed; Android ARM64 APK build/package, immersive manifest, and packaged OpenXR loader checks succeeded.
+- [Sith Policy #49072159429](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/49072159429) — evaluator executed successfully, but policy status remains NON-COMPLIANT: 16 branches exist instead of exactly `development` + `master`.
 - No branch was deleted or rewritten; cleanup remains owner-controlled.
+
+This checkpoint includes a documentation-only ServerApp companion-boundary clarification after the native swapchain implementation. It does not represent a new renderer or projection-layer integration.
 
 The spatial observation lookup normalizes source and effector identifiers on insertion and retrieval; deterministic regression coverage verifies whitespace-normalized lookup. This is portable-core behavior and does not imply live Quest tracking.
 
@@ -77,12 +79,10 @@ These workflow results establish software build/test/package evidence. They do n
 ## Path to the first visible Experience
 
 1. Native primary-stereo view/format enumeration, common selection, separate left/right swapchain creation, Vulkan image enumeration, and per-renderable-frame acquire/wait/release are source-integrated; exact-head Android build and APK package checks passed at `9953c87`.
-2. Construct projection views from located poses/FOV and acquired image subresources; submit a projection layer only after both eye images have been rendered and released correctly.
-3. Construct projection views from the located poses/FOV and acquired image subresources; submit a projection layer only after both eye images have been rendered and released correctly.
-4. Build the Vulkan presentation path against the OpenXR-negotiated device and OpenXR-owned swapchain images. Do not create an unrelated Vulkan device.
-5. Integrate Renderer draw intent with Visualize resource resolution and prove borrowed-context ownership/synchronization.
-6. Resolve canonical Experience 0 and the distinct Workshop Experience through Experiences identity/artifact contracts; implement the explicit transition.
-7. Add asset/shader packaging checks and a desktop/headless harness for the maximum testable rendering path.
-8. Verify deterministic and exact-head CI gates; leave physical Quest compatibility and visual confirmation as the final owner-device gate.
+2. Build the Vulkan presentation path against the OpenXR-negotiated device and OpenXR-owned swapchain images. Construct projection views from the located poses/FOV and acquired image subresources; submit a non-empty projection layer only after both eye images have completed GPU rendering and have been released correctly.
+3. Integrate Renderer draw intent with Visualize resource resolution and prove borrowed-context ownership, image-layout transitions, queue synchronization, resource lifetime, and per-eye completion.
+4. Resolve canonical Experience 0 and the distinct Workshop Experience through Experiences identity/artifact contracts; implement the explicit transition.
+5. Add asset/shader packaging checks and a desktop/headless harness for the maximum testable rendering path.
+6. Verify deterministic and exact-head CI gates; leave physical Quest compatibility and visual confirmation as the final owner-device gate.
 
 No emulator or CI workflow can guarantee physical Quest 2 compatibility. Do not request headset setup until the software path can show the Workshop Moniker rather than the diagnostic bootstrap screen.
