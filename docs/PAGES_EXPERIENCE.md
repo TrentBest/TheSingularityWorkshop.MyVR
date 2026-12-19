@@ -82,4 +82,4 @@ The Android source executes runtime-paced OpenXR frames and locates primary-ster
 - [Visualize #39](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/issues/39): borrowed OpenXR Vulkan context and runtime-owned swapchain rendering contract.
 
 
-The Pages workflow validates the static preview, waits for exact-source MyVR CI, verifies the canonical `development` + `master` branch pair, and then deploys from `development`. Pull requests produce no deployment. The repository's current branch inventory must contain exactly `development` and `master`; this gate never deletes refs.
+The Pages workflow validates the static browser preview and then deploys from `development` on every development push. It enables GitHub Pages if needed. Pull requests validate without publishing. Application/Quest CI and the separate Sith branch-count policy do not block browser previews; neither branch cleanup nor NuGet publication is part of this workflow.
