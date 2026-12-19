@@ -41,6 +41,8 @@ jobs:
               "prefers-reduced-motion", "focus-visible", "OpenXR", "FSM_COS",
               "FSM_Execution", "AnyApp", "WebApp", "MyVR", "ServerApp",
               "ConsoleApp", "manifest", "This browser experience is an authored orientation",
+              "Portable composition adapter", "Manifest inspector", "Manifest snapshot",
+              "Delegation boundary", "Manifest inspection",
           ]
           missing = [token for token in required if token not in html]
           if missing:
