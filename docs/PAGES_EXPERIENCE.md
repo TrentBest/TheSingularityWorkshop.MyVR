@@ -83,3 +83,8 @@ The Android source executes runtime-paced OpenXR frames and locates primary-ster
 
 
 The Pages workflow validates the static browser preview and then deploys from `development` on every development push. It enables GitHub Pages if needed. Pull requests validate without publishing. Application/Quest CI and the separate Sith branch-count policy do not block browser previews; neither branch cleanup nor NuGet publication is part of this workflow.
+
+
+## Shared deployment path
+
+The validated development preview is deployed through the Workshop's pinned CiAi reusable Pages workflow. This keeps Pages setup, artifact handoff, and deployment behavior consistent with sibling repositories; the local workflow owns only MyVR-specific visitor-experience validation and artifact assembly.
