@@ -6,8 +6,8 @@ These notes separate intended architecture from source-proven behavior. A diagra
 
 The current `development` source contains:
 
-- `src/MyVR.Core` targeting .NET 8 with immutable Experience identity values, separate MyVR session identity, a portable immersive-session state machine, device-capability snapshots, a runtime-adapter seam, stereo eye pose/FOV values, and a per-frame image-lifecycle guard.
-- `tests/MyVR.Core.Tests` with deterministic coverage for identity validation, capability behavior, lifecycle transitions, stereo pose/FOV validation, runtime-reported swapchain descriptor selection, frame sequencing, and swapchain-image ownership ordering.
+- `src/MyVR.Core` targeting .NET 8 with immutable Experience identity values, separate MyVR session identity, a portable immersive-session state machine, device-capability snapshots, a runtime-adapter seam, validated stereo eye pose/FOV values, runtime view-configuration/swapchain selection, spatial observation values, and a per-frame image-lifecycle/projection-readiness guard.
+- `tests/MyVR.Core.Tests` with deterministic coverage for identity validation, capability behavior, lifecycle transitions, stereo pose/FOV validation, runtime-reported swapchain descriptor selection, frame sequencing, swapchain-image ownership ordering, rendered-eye projection gating, spatial pose normalization, coordinate-frame conversion, tracking loss, and per-effector timestamp ordering.
 - `src/MyVR.Quest2.Android`, a separate .NET 10 Android ARM64 application. Android/OpenXR/Vulkan types remain outside the portable core.
 - Separate core CI and Android host workflows. The Android workflow builds/publishes a signed ARM64 APK and verifies the manifest and packaged Khronos OpenXR loader.
 
@@ -24,7 +24,7 @@ The Android activity:
 7. Processes OpenXR session events on a dedicated Android `HandlerThread`, gates `xrBeginSession` on both READY and Android resume, handles STOPPING and terminal events, and performs ordered teardown.
 8. Runs `xrWaitFrame` → `xrBeginFrame` → `xrEndFrame` while the session is running. The runtime's predicted display time is preserved, and the event pump schedules its next iteration after each runtime-paced frame.
 9. On renderable frames, calls `xrLocateViews` for `PRIMARY_STEREO`, validates two views and valid position/orientation flags, and transfers both eye poses plus asymmetric FOV angles into the portable core contract.
-10. Uses `ImmersiveFrameSubmission` to validate the stereo view order and the future per-eye image lifecycle. Native per-eye swapchains and runtime image enumeration are source-integrated, and the frame loop now acquires/waits/releases both eye images on renderable frames through the portable lifecycle guard (exact-head Android build and APK package verified at `9e49ee1`). It still submits zero layers and renders no scene content.
+10. Uses `ImmersiveFrameSubmission` to validate stereo view order and per-eye image lifecycle. Native per-eye swapchains and runtime image enumeration are source-integrated; on renderable frames the host acquires, waits for, and releases one runtime-owned image per eye and records the operations in the portable guard. The guard separately requires each eye to be marked rendered while still acquired before projection preparation is allowed. Because no renderer is connected, the Android host does not mark either eye rendered, aborts the renderable frame after releasing both images, and submits zero layers.
 
 This is now a real OpenXR session/frame/view-tracking milestone, not merely a loader/session bootstrap. It is still not a visible immersive Experience: the Android activity shows diagnostic status text.
 
@@ -51,7 +51,7 @@ The current Android host does **not** yet populate this contract from live contr
 
 The portable core now models each runtime-reported primary-stereo view configuration with validated recommended/maximum image dimensions and sample counts. `ImmersiveSwapchainSelection.SelectPrimaryStereo` selects one common single-layer configuration to apply to the separate left- and right-eye swapchains, clamps dimensions to limits supported by both eyes, chooses a caller-preferred format only when the runtime reports it, and uses a common recommended sample count. Format identifiers remain opaque host/runtime tokens; no OpenXR or Vulkan enum enters MyVR.Core.
 
-This portable selector is now connected to a native Android source candidate: the host enumerates primary-stereo view descriptors and Vulkan formats, selects a common configuration, creates separate left/right OpenXR swapchains, and enumerates runtime-owned `SwapchainImageVulkan2KHR` images. Candidate: [`3fb8cb7`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/3fb8cb71e1505772a278c9dcdb26263c0da3abad). The exact-head Android build has not yet been verified. The host does not yet acquire, wait, or release images, render into them, or submit a projection layer.
+This portable selector is connected to the native Android host: it enumerates primary-stereo view descriptors and Vulkan formats, selects a common configuration, creates separate left/right OpenXR swapchains, enumerates runtime-owned `SwapchainImageVulkan2KHR` images, and performs per-renderable-frame acquire/wait/release for both eyes. Exact-head Android build and ARM64 APK packaging passed at [`c78b97e`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/c78b97e44e19f6a7713b786cf92331a39c83c47f) ([run #49072159415](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/49072159415)). No rendering or projection layer is submitted.
 
 ## Stereo frame contract
 
@@ -61,7 +61,7 @@ This portable selector is now connected to a native Android source candidate: th
 
 `ImmersiveFrameSubmission.MarkSwapchainImageRendered` now separates image release from successful rendering: each eye must be acquired, waited, marked rendered while still acquired, and released before `PrepareProjectionLayer` succeeds. Diagnostic abort frames may still acquire/wait/release without rendering, but they cannot be promoted to a projection layer. Tests cover render-before-wait, render-after-release, and both-eye render readiness.
 
-The portable contract does not create native OpenXR swapchains or submit Vulkan commands. The Android host now connects the guard to native per-eye acquire/wait/release operations, then aborts the renderable frame because no Vulkan draw or projection layer is submitted yet.
+The portable contract does not create native OpenXR swapchains or submit Vulkan commands. The Android host connects the guard to native per-eye acquire/wait/release operations, then aborts the renderable frame because no Vulkan draw or projection layer is submitted yet. The current native helper releases each eye image before the frame is aborted; the future renderer integration must split acquire/wait from release so GPU work can execute while the runtime image is still acquired, then mark rendering complete and release it.
 
 ## Not implemented yet
 
@@ -103,7 +103,7 @@ Experience definition / manifest + configuration
 - FSM_COS owns composition and returns `RuntimeAssembly`.
 - The host receives the assembly and supplies environment-specific capabilities/adapters.
 - FSM_Execution owns shared execution lifecycle and orchestration through its supported contracts.
-- MyVR owns the VR host, device lifecycle, OpenXR frame loop, presentation, and immediate device interaction.
+- MyVR owns the VR host, device lifecycle, OpenXR frame loop, presentation, spatial input observation, and delivery of semantic interaction intents. The owning Experience/domain remains authoritative for operation meaning, validation, state mutation, persistence, and outcomes.
 - The typed RuntimeAssembly handoff is not yet implemented in FSM_Execution; track it through [FSM_Execution #23](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/issues/23).
 
 ## Rendering ownership
@@ -128,11 +128,11 @@ The identity/artifact contract is tracked by [Experiences #74](https://github.co
 
 ## Exact-development verification
 
-The latest verified development checkpoint is [`9e49ee1`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/9e49ee1d48e51d3eab1282d5c82f9295c21d1fda):
+The last verified exact-head development checkpoint before the current documentation alignment is [`c78b97e`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/c78b97e44e19f6a7713b786cf92331a39c83c47f):
 
-- [MyVR CI #48469682353](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48469682353) — passed.
-- [Quest 2 Android Host #48469682195](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48469682195) — passed; Android ARM64 APK packaging, immersive manifest validation, and packaged OpenXR loader verification all succeeded.
-- [Sith Policy #48469682269](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48469682269) — evaluator completed successfully, but the repository remains NON-COMPLIANT with 16 branches instead of the required `development` + `master` pair.
+- [MyVR CI #49072159430](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/49072159430) — passed.
+- [Quest 2 Android Host #49072159415](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/49072159415) — passed; Android ARM64 APK packaging, immersive manifest validation, and packaged OpenXR loader verification all succeeded.
+- [Sith Policy #49072159429](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/49072159429) — evaluator executed successfully, but the repository remains NON-COMPLIANT with 16 branches instead of the required `development` + `master` pair.
 - No branch was deleted or rewritten; branch cleanup remains owner-controlled.
 
 Pages Preview [#48469477094](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48469477094) passed at site revision `038a297`; its artifact was inspected. This was artifact-only validation, not a Pages deployment.
