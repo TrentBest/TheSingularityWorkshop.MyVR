@@ -25,9 +25,9 @@ The Android activity currently:
 9. For renderable frames, calls `xrLocateViews` for `PRIMARY_STEREO` at the predicted display time in the LOCAL space, requires exactly two views and valid position/orientation flags, and copies each eye pose and asymmetric FOV into the portable `ImmersiveView` contract.
 10. Uses `ImmersiveFrameSubmission` to validate frame state and stereo-view ordering. The current diagnostic frame intentionally aborts its portable render-work path and ends the native OpenXR frame with zero layers.
 11. The current source candidate enumerates runtime primary-stereo view descriptors and Vulkan swapchain formats, applies `ImmersiveSwapchainSelection`, creates separate left/right color-attachment swapchains, and enumerates their `SwapchainImageVulkan2KHR` images. Swapchains are destroyed before the session during ordered teardown.
-12. On renderable frames, the host acquires, waits for, and releases one runtime-owned image per eye, validates the native image index against the enumerated image count, and records the lifecycle in `ImmersiveFrameSubmission`. The portable guard now requires `MarkSwapchainImageRendered` for both eyes, after wait and before release, before it will prepare a projection layer. The Android host does not call this render-completion gate yet; it still submits zero projection layers.
+12. On renderable frames, the host acquires and waits for both runtime-owned eye images before releasing either one, validates each native image index against the enumerated image count, and records the lifecycle in `ImmersiveFrameSubmission`. The interval while both images remain acquired is the reserved Renderer/Visualize draw window. No GPU draw occurs there yet: the host releases both images without calling `MarkSwapchainImageRendered`, so the portable guard continues to reject projection-layer preparation and the host submits zero layers.
 
-The frame loop and stereo view acquisition are real source integrations, but the host still displays a diagnostic Android `TextView`; no visible Experience is rendered.
+The frame loop and stereo view/image lifecycle are real source integrations, but the host still displays a diagnostic Android `TextView`; no visible Experience is rendered.
 
 ## Current rendering boundary
 
@@ -35,7 +35,7 @@ The portable core includes `ImmersiveViewConfiguration` and `ImmersiveSwapchainS
 
 <badge>Implemented</badge> Runtime-paced `xrWaitFrame` / `xrBeginFrame` / `xrEndFrame` cadence and primary-stereo `xrLocateViews` for renderable frames.
 
-<badge>Source candidate</badge> Native primary-stereo view/format enumeration, common selection, separate left/right swapchain creation, runtime Vulkan image enumeration, and per-renderable-frame acquire/wait/release for both eyes. Exact-head Android build and APK package checks passed at `9953c87`. The portable frame guard also requires both eye images to be marked rendered before projection preparation; the host does not yet have a renderer to satisfy that gate.
+<badge>Source candidate</badge> Native primary-stereo view/format enumeration, common selection, separate left/right swapchain creation, runtime Vulkan image enumeration, and per-renderable-frame acquisition/wait of both eye images before either is released. Commit `d32505c` creates the two-eye renderer insertion window; no draw is issued and no eye is marked rendered. The portable frame guard therefore continues to reject projection preparation.
 
 <badge>Pending</badge> Projection-view/layer construction, Vulkan drawing into acquired images, and non-empty layer submission.
 
@@ -78,7 +78,7 @@ These workflow results establish software build/test/package evidence. They do n
 
 ## Path to the first visible Experience
 
-1. Native primary-stereo view/format enumeration, common selection, separate left/right swapchain creation, Vulkan image enumeration, and per-renderable-frame acquire/wait/release are source-integrated; exact-head Android build and APK package checks passed at `9953c87`.
+1. Native primary-stereo view/format enumeration, common selection, separate left/right swapchain creation, Vulkan image enumeration, and a two-eye acquire/wait window before release are source-integrated at `d32505c`; exact-head CI evidence is pending.
 2. Build the Vulkan presentation path against the OpenXR-negotiated device and OpenXR-owned swapchain images. Construct projection views from the located poses/FOV and acquired image subresources; submit a non-empty projection layer only after both eye images have completed GPU rendering and have been released correctly.
 3. Integrate Renderer draw intent with Visualize resource resolution and prove borrowed-context ownership, image-layout transitions, queue synchronization, resource lifetime, and per-eye completion.
 4. Resolve canonical Experience 0 and the distinct Workshop Experience through Experiences identity/artifact contracts; implement the explicit transition.
