@@ -1246,7 +1246,7 @@ public sealed class MainActivity : Activity
             {
                 Log.Error(LogTag, $"Best-effort xrReleaseSwapchainImage(eye {eyeIndex}) returned {releaseResult}.");
             }
-            else if (releaseResult == XrResult.Success)
+            else if (releaseResult == XrResult.Success || releaseResult == XrResult.SessionLossPending)
             {
                 // The portable tracker only records a release after a successful
                 // wait. If wait itself failed, it intentionally remains incomplete.
