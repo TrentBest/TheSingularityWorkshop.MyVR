@@ -1046,37 +1046,75 @@ public sealed class MainActivity : Activity
                         Log.Info(LogTag, "The runtime supplied two valid primary-stereo eye poses and asymmetric FOV values.");
                     }
 
-                    // A session-loss-pending result still permits cleanup of the
-                    // acquired image, but no new eye image is acquired afterward.
+                    // Keep both runtime-owned images acquired and waited together.
+                    // This is the renderer insertion window: Visualize must finish
+                    // both eye draws before either image is released. Until that
+                    // backend exists, release both without marking them rendered.
                     if (!sessionLossPending && _hasLeftEyeSwapchain && _hasRightEyeSwapchain)
                     {
-                        var leftImageIndex = AcquireWaitReleaseSwapchainImage(
-                            ref frame,
-                            0,
-                            _leftEyeSwapchain,
-                            _leftEyeSwapchainImages.Length,
-                            out var leftSessionLossPending);
-                        sessionLossPending |= leftSessionLossPending;
+                        var leftImageAcquired = false;
+                        var rightImageAcquired = false;
+                        uint leftImageIndex = 0;
+                        uint rightImageIndex = 0;
 
-                        if (!sessionLossPending)
+                        try
                         {
-                            var rightImageIndex = AcquireWaitReleaseSwapchainImage(
+                            leftImageIndex = AcquireWaitSwapchainImage(
                                 ref frame,
-                                1,
-                                _rightEyeSwapchain,
-                                _rightEyeSwapchainImages.Length,
-                                out var rightSessionLossPending);
-                            sessionLossPending |= rightSessionLossPending;
+                                0,
+                                _leftEyeSwapchain,
+                                _leftEyeSwapchainImages.Length,
+                                out var leftSessionLossPending);
+                            leftImageAcquired = true;
+                            sessionLossPending |= leftSessionLossPending;
 
-                            if (!sessionLossPending && !_swapchainImageLifecycleObserved)
+                            if (!sessionLossPending)
                             {
-                                _swapchainImageLifecycleObserved = true;
-                                SetStatus("Both native stereo swapchain images were acquired, waited, and released. Vulkan drawing and projection-layer submission remain pending.");
-                                Log.Info(
-                                    LogTag,
-                                    $"Native stereo swapchain lifecycle succeeded: left image {leftImageIndex}, " +
-                                    $"right image {rightImageIndex}; both images were acquired, waited, and released.");
+                                rightImageIndex = AcquireWaitSwapchainImage(
+                                    ref frame,
+                                    1,
+                                    _rightEyeSwapchain,
+                                    _rightEyeSwapchainImages.Length,
+                                    out var rightSessionLossPending);
+                                rightImageAcquired = true;
+                                sessionLossPending |= rightSessionLossPending;
                             }
+
+                            if (!sessionLossPending && leftImageAcquired && rightImageAcquired)
+                            {
+                                // Renderer/Visualize draw work belongs here, while
+                                // both waited images are still acquired. Do not mark
+                                // either eye rendered until GPU completion is real.
+                            }
+                        }
+                        finally
+                        {
+                            // Release in reverse acquisition order, and always
+                            // release the left image even if right-eye release fails.
+                            try
+                            {
+                                if (rightImageAcquired)
+                                {
+                                    ReleaseSwapchainImage(ref frame, 1, _rightEyeSwapchain);
+                                }
+                            }
+                            finally
+                            {
+                                if (leftImageAcquired)
+                                {
+                                    ReleaseSwapchainImage(ref frame, 0, _leftEyeSwapchain);
+                                }
+                            }
+                        }
+
+                        if (!sessionLossPending && leftImageAcquired && rightImageAcquired && !_swapchainImageLifecycleObserved)
+                        {
+                            _swapchainImageLifecycleObserved = true;
+                            SetStatus("Both native stereo swapchain images were acquired and waited before release. Renderer drawing and projection-layer submission remain pending.");
+                            Log.Info(
+                                LogTag,
+                                $"Native stereo swapchain lifecycle succeeded: left image {leftImageIndex}, " +
+                                $"right image {rightImageIndex}; both images were acquired and waited before release.");
                         }
                     }
                 }
@@ -1139,7 +1177,7 @@ public sealed class MainActivity : Activity
         }
     }
 
-    private unsafe uint AcquireWaitReleaseSwapchainImage(
+    private unsafe uint AcquireWaitSwapchainImage(
         ref ImmersiveFrameSubmission frame,
         int eyeIndex,
         Swapchain swapchain,
@@ -1167,40 +1205,84 @@ public sealed class MainActivity : Activity
             acquireResult,
             $"xrAcquireSwapchainImage(eye {eyeIndex})");
 
-        // Record native ownership before validating the returned index so
-        // the frame guard still requires a release if the runtime violates its
-        // enumerated image range.
+        // Record native ownership before validating the returned index so the
+        // frame guard requires cleanup even if the runtime returns a bad index.
         frame.AcquireSwapchainImage(eyeIndex, imageIndex);
         var imageIndexOutOfRange = imageIndex >= (uint)imageCount;
 
-        var waitInfo = new SwapchainImageWaitInfo(
-            type: StructureType.SwapchainImageWaitInfo,
-            timeout: long.MaxValue);
-        var waitResult = _openXr.WaitSwapchainImage(
-            swapchain,
-            &waitInfo);
-        sessionLossPending |= EnsureSuccessOrSessionLossPending(
-            waitResult,
-            $"xrWaitSwapchainImage(eye {eyeIndex})");
-        frame.WaitSwapchainImage(eyeIndex);
+        try
+        {
+            var waitInfo = new SwapchainImageWaitInfo(
+                type: StructureType.SwapchainImageWaitInfo,
+                timeout: long.MaxValue);
+            var waitResult = _openXr.WaitSwapchainImage(
+                swapchain,
+                &waitInfo);
+            sessionLossPending |= EnsureSuccessOrSessionLossPending(
+                waitResult,
+                $"xrWaitSwapchainImage(eye {eyeIndex})");
+            frame.WaitSwapchainImage(eyeIndex);
+
+            if (imageIndexOutOfRange)
+            {
+                throw new InvalidOperationException(
+                    $"The runtime returned eye {eyeIndex} image index {imageIndex}, outside the enumerated image count {imageCount}.");
+            }
+
+            return imageIndex;
+        }
+        catch
+        {
+            // Acquisition succeeded but waiting/validation failed. Best-effort
+            // native release prevents this exceptional path from pinning an
+            // image; the frame is ended empty by the outer failure handler.
+            var releaseInfo = new SwapchainImageReleaseInfo(
+                type: StructureType.SwapchainImageReleaseInfo);
+            var releaseResult = _openXr.ReleaseSwapchainImage(
+                swapchain,
+                &releaseInfo);
+            if (releaseResult != XrResult.Success &&
+                releaseResult != XrResult.SessionLossPending)
+            {
+                Log.Error(LogTag, $"Best-effort xrReleaseSwapchainImage(eye {eyeIndex}) returned {releaseResult}.");
+            }
+            else if (releaseResult == XrResult.Success)
+            {
+                // The portable tracker only records a release after a successful
+                // wait. If wait itself failed, it intentionally remains incomplete.
+                try
+                {
+                    frame.ReleaseSwapchainImage(eyeIndex);
+                }
+                catch (InvalidOperationException)
+                {
+                    // Preserve the original wait/validation failure.
+                }
+            }
+
+            throw;
+        }
+    }
+
+    private unsafe void ReleaseSwapchainImage(
+        ref ImmersiveFrameSubmission frame,
+        int eyeIndex,
+        Swapchain swapchain)
+    {
+        if (_openXr is null)
+        {
+            throw new InvalidOperationException("The OpenXR instance is unavailable.");
+        }
 
         var releaseInfo = new SwapchainImageReleaseInfo(
             type: StructureType.SwapchainImageReleaseInfo);
         var releaseResult = _openXr.ReleaseSwapchainImage(
             swapchain,
             &releaseInfo);
-        sessionLossPending |= EnsureSuccessOrSessionLossPending(
+        EnsureSuccessOrSessionLossPending(
             releaseResult,
             $"xrReleaseSwapchainImage(eye {eyeIndex})");
         frame.ReleaseSwapchainImage(eyeIndex);
-
-        if (imageIndexOutOfRange)
-        {
-            throw new InvalidOperationException(
-                $"The runtime returned eye {eyeIndex} image index {imageIndex}, outside the enumerated image count {imageCount}.");
-        }
-
-        return imageIndex;
     }
 
     private unsafe XrResult SubmitEmptyFrame(long displayTime)
