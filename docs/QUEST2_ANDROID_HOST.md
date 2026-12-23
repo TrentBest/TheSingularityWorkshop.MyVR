@@ -43,7 +43,7 @@ The portable core includes `ImmersiveViewConfiguration` and `ImmersiveSwapchainS
 
 <badge>Pending</badge> Renderer → Visualize resource resolution and a Visualize Vulkan backend that borrows the OpenXR-owned instance/device/queue with explicit ownership and synchronization.
 
-<badge>Partial</badge> The portable core now validates timestamped, confidence-bearing spatial pose observations, named coordinate-frame transforms, tracking-loss states, and per-effector ordering. The Android host does not yet acquire live OpenXR controller/hand poses or feed this contract; haptics and spatial audio remain pending.
+<badge>Partial</badge> The portable core now validates timestamped, confidence-bearing spatial pose observations, named coordinate-frame transforms, tracking-loss states, and per-effector ordering. The Android host now enables `XR_EXT_hand_tracking` when advertised, resolves its native entry points without adding a package, creates left/right session-owned hand trackers, and calls `xrLocateHandJointsEXT` for the 26-joint default set at each renderable frame's predicted display time in the same LOCAL space as the eye views. It currently validates the active-hand flag and counts joints with valid position and orientation; it does **not yet** publish converted `HandJointObservation` values, preserve per-joint tracking-loss state in the portable sequence, render hand meshes, or drive gestures. Haptics and spatial audio remain pending.
 
 <badge>Pending</badge> Canonical Experience artifact resolution, default Experience 0 selection, and Moniker → Workshop Experience transition.
 
