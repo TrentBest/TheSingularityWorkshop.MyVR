@@ -152,8 +152,8 @@ public sealed class MainActivity : Activity
                 "The runtime frame loop starts after READY and Android resume; stereo views are located on renderable frames.\n" +
                 $"Primary-stereo swapchains and { _leftEyeSwapchainImages.Length + _rightEyeSwapchainImages.Length } runtime-owned Vulkan images are enumerated.\n" +
                 "Per-eye swapchain image acquire/wait/release is implemented on renderable frames. " +
-                $"Runtime hand-tracking extension: {(_supportsHandTracking ? "advertised and enabled" : "not advertised")}. " +
-                "Joint tracker creation/acquisition, visible hand rendering, projection-layer submission, Vulkan scene rendering, " +
+                $"Runtime hand-tracking extension: {(_supportsHandTracking ? "advertised and enabled; left/right trackers created and 26 joints sampled at predicted display time" : "not advertised")}. " +
+                "Portable joint-observation publication, visible hand rendering, projection-layer submission, Vulkan scene rendering, " +
                 "canonical Experience resolution, and Workshop Moniker presentation remain pending.");
             Log.Info(
                 LogTag,
