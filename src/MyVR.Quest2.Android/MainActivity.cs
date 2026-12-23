@@ -66,6 +66,7 @@ public sealed class MainActivity : Activity
     private const string LogTag = "MyVR.Quest2";
     private const string AndroidCreateInstanceExtension = "XR_KHR_android_create_instance";
     private const string VulkanEnable2Extension = "XR_KHR_vulkan_enable2";
+    private const string HandTrackingExtension = "XR_EXT_hand_tracking";
     private TextView? _status;
     private XR? _openXr;
     private KhrLoaderInit? _loaderInit;
@@ -91,6 +92,7 @@ public sealed class MainActivity : Activity
     private bool _stereoViewsLocated;
     private bool _hasVulkanInstance;
     private bool _hasVulkanDevice;
+    private bool _supportsHandTracking;
     private bool _hasSession;
     private nint _openXrLibrary;
     private nint _javaVm;
@@ -141,8 +143,10 @@ public sealed class MainActivity : Activity
                 "OpenXR event processing and device-session lifecycle tracking are active.\n" +
                 "The runtime frame loop starts after READY and Android resume; stereo views are located on renderable frames.\n" +
                 $"Primary-stereo swapchains and { _leftEyeSwapchainImages.Length + _rightEyeSwapchainImages.Length } runtime-owned Vulkan images are enumerated.\n" +
-                "Per-eye swapchain image acquire/wait/release is implemented on renderable frames. Projection-layer submission, Vulkan scene rendering, " +
-                "canonical Experience resolution, Workshop Moniker presentation, and live controller/hand input remain pending.");
+                "Per-eye swapchain image acquire/wait/release is implemented on renderable frames. " +
+                $"Runtime hand-tracking extension: {(_supportsHandTracking ? "advertised and enabled" : "not advertised")}. " +
+                "Joint tracker creation/acquisition, visible hand rendering, projection-layer submission, Vulkan scene rendering, " +
+                "canonical Experience resolution, and Workshop Moniker presentation remain pending.");
             Log.Info(
                 LogTag,
                 $"OpenXR session created. Vulkan graphics queue family: {_queueFamilyIndex}.");
@@ -249,6 +253,7 @@ public sealed class MainActivity : Activity
 
         var hasAndroidCreateInstance = false;
         var hasVulkanEnable2 = false;
+        _supportsHandTracking = false;
         for (var index = 0; index < extensions.Length; index++)
         {
             fixed (byte* extensionName = extensions[index].ExtensionName)
@@ -256,6 +261,7 @@ public sealed class MainActivity : Activity
                 var name = Marshal.PtrToStringAnsi((nint)extensionName);
                 hasAndroidCreateInstance |= name == AndroidCreateInstanceExtension;
                 hasVulkanEnable2 |= name == VulkanEnable2Extension;
+                _supportsHandTracking |= name == HandTrackingExtension;
             }
         }
 
