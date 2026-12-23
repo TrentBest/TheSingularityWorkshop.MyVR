@@ -93,6 +93,14 @@ public sealed class MainActivity : Activity
     private bool _hasVulkanInstance;
     private bool _hasVulkanDevice;
     private bool _supportsHandTracking;
+    private ulong _leftHandTracker;
+    private ulong _rightHandTracker;
+    private bool _hasLeftHandTracker;
+    private bool _hasRightHandTracker;
+    private bool _handJointsObserved;
+    private CreateHandTrackerDelegate? _createHandTracker;
+    private DestroyHandTrackerDelegate? _destroyHandTracker;
+    private LocateHandJointsDelegate? _locateHandJoints;
     private bool _hasSession;
     private nint _openXrLibrary;
     private nint _javaVm;
@@ -480,6 +488,7 @@ public sealed class MainActivity : Activity
             xrResult = _openXr.CreateSession(_instance, &sessionCreateInfo, ref _session);
             EnsureSuccess(xrResult, "xrCreateSession(Vulkan)");
             _hasSession = true;
+            CreateOpenXrHandTrackers();
         }
     }
 
@@ -686,6 +695,190 @@ public sealed class MainActivity : Activity
         {
             _rightEyeSwapchainImages = images;
         }
+    }
+
+    private unsafe void CreateOpenXrHandTrackers()
+    {
+        if (!_supportsHandTracking || !_hasSession || _openXr is null || !_hasInstance)
+        {
+            return;
+        }
+
+        PfnVoidFunction createFunction = default;
+        EnsureSuccess(
+            _openXr.GetInstanceProcAddr(_instance, "xrCreateHandTrackerEXT", ref createFunction),
+            "xrGetInstanceProcAddr(xrCreateHandTrackerEXT)");
+        PfnVoidFunction destroyFunction = default;
+        EnsureSuccess(
+            _openXr.GetInstanceProcAddr(_instance, "xrDestroyHandTrackerEXT", ref destroyFunction),
+            "xrGetInstanceProcAddr(xrDestroyHandTrackerEXT)");
+        PfnVoidFunction locateFunction = default;
+        EnsureSuccess(
+            _openXr.GetInstanceProcAddr(_instance, "xrLocateHandJointsEXT", ref locateFunction),
+            "xrGetInstanceProcAddr(xrLocateHandJointsEXT)");
+
+        if ((nint)createFunction == 0 || (nint)destroyFunction == 0 || (nint)locateFunction == 0)
+        {
+            throw new NotSupportedException(
+                "XR_EXT_hand_tracking was advertised, but one or more required hand-tracking entry points are unavailable.");
+        }
+
+        _createHandTracker = Marshal.GetDelegateForFunctionPointer<CreateHandTrackerDelegate>((nint)createFunction);
+        _destroyHandTracker = Marshal.GetDelegateForFunctionPointer<DestroyHandTrackerDelegate>((nint)destroyFunction);
+        _locateHandJoints = Marshal.GetDelegateForFunctionPointer<LocateHandJointsDelegate>((nint)locateFunction);
+
+        var leftInfo = new HandTrackerCreateInfoExt
+        {
+            Type = HandTrackerCreateInfoType,
+            Hand = 0,
+            HandJointSet = 0
+        };
+        EnsureSuccess(
+            _createHandTracker(_session, &leftInfo, out _leftHandTracker),
+            "xrCreateHandTrackerEXT(left)");
+        _hasLeftHandTracker = true;
+
+        var rightInfo = new HandTrackerCreateInfoExt
+        {
+            Type = HandTrackerCreateInfoType,
+            Hand = 1,
+            HandJointSet = 0
+        };
+        EnsureSuccess(
+            _createHandTracker(_session, &rightInfo, out _rightHandTracker),
+            "xrCreateHandTrackerEXT(right)");
+        _hasRightHandTracker = true;
+
+        Log.Info(LogTag, "XR_EXT_hand_tracking trackers created for both hands.");
+    }
+
+    private unsafe bool SampleHandJoints(long predictedDisplayTime)
+    {
+        if (_locateHandJoints is null || !_hasLeftHandTracker || !_hasRightHandTracker || !_hasAppSpace)
+        {
+            return false;
+        }
+
+        var activeHands = 0;
+        var validJointCount = 0;
+        var sessionLossPending = false;
+
+        SampleHand(_leftHandTracker, 0, predictedDisplayTime, ref activeHands, ref validJointCount, ref sessionLossPending);
+        if (!sessionLossPending)
+        {
+            SampleHand(_rightHandTracker, 1, predictedDisplayTime, ref activeHands, ref validJointCount, ref sessionLossPending);
+        }
+
+        if (activeHands > 0 && !_handJointsObserved)
+        {
+            _handJointsObserved = true;
+            SetStatus(
+                $"Native OpenXR hand tracking is active: {activeHands} hand(s), {validJointCount} valid joints sampled at predicted display time. " +
+                "Visible hand rendering, semantic interaction, and projection-layer submission remain pending.");
+            Log.Info(
+                LogTag,
+                $"OpenXR hand joints first observed: {activeHands} active hand(s), {validJointCount} valid joints.");
+        }
+
+        return sessionLossPending;
+    }
+
+    private unsafe void SampleHand(
+        ulong tracker,
+        int handIndex,
+        long predictedDisplayTime,
+        ref int activeHands,
+        ref int validJointCount,
+        ref bool sessionLossPending)
+    {
+        const int jointCount = 26;
+        const ulong positionValid = 1UL << 0;
+        const ulong orientationValid = 1UL << 1;
+
+        var joints = stackalloc HandJointLocationExt[jointCount];
+        var locations = new HandJointLocationsExt
+        {
+            Type = HandJointLocationsType,
+            IsActive = 0,
+            JointCount = jointCount,
+            JointLocations = joints
+        };
+        var locateInfo = new HandJointsLocateInfoExt
+        {
+            Type = HandJointsLocateInfoType,
+            DisplayTime = predictedDisplayTime,
+            BaseSpace = _appSpace
+        };
+
+        var result = _locateHandJoints!(tracker, &locateInfo, &locations);
+        if (result == XrResult.SessionLossPending)
+        {
+            sessionLossPending = true;
+            return;
+        }
+
+        if (result == XrResult.ErrorSessionNotRunning)
+        {
+            return;
+        }
+
+        EnsureSuccess(result, $"xrLocateHandJointsEXT(hand {handIndex})");
+
+        if (locations.IsActive == 0)
+        {
+            return;
+        }
+
+        activeHands++;
+        for (var index = 0; index < jointCount; index++)
+        {
+            var flags = joints[index].LocationFlags;
+            if ((flags & positionValid) != 0 && (flags & orientationValid) != 0)
+            {
+                validJointCount++;
+            }
+        }
+    }
+
+    private bool ReleaseOpenXrHandTrackers()
+    {
+        if (_destroyHandTracker is null)
+        {
+            return !_hasLeftHandTracker && !_hasRightHandTracker;
+        }
+
+        // Trackers are session children. Retire them before the reference space,
+        // swapchains, and session so no extension handle outlives its parent.
+        if (_hasRightHandTracker)
+        {
+            var result = _destroyHandTracker(_rightHandTracker);
+            if (result != XrResult.Success)
+            {
+                Log.Error(LogTag, $"xrDestroyHandTrackerEXT(right) returned {result}; session resources will be retained.");
+                return false;
+            }
+
+            _rightHandTracker = 0;
+            _hasRightHandTracker = false;
+        }
+
+        if (_hasLeftHandTracker)
+        {
+            var result = _destroyHandTracker(_leftHandTracker);
+            if (result != XrResult.Success)
+            {
+                Log.Error(LogTag, $"xrDestroyHandTrackerEXT(left) returned {result}; session resources will be retained.");
+                return false;
+            }
+
+            _leftHandTracker = 0;
+            _hasLeftHandTracker = false;
+        }
+
+        _createHandTracker = null;
+        _destroyHandTracker = null;
+        _locateHandJoints = null;
+        return true;
     }
 
     private bool ReleaseOpenXrReferenceSpace()
@@ -1063,6 +1256,11 @@ public sealed class MainActivity : Activity
                     // This is the renderer insertion window: Visualize must finish
                     // both eye draws before either image is released. Until that
                     // backend exists, release both without marking them rendered.
+                    if (!sessionLossPending && _supportsHandTracking)
+                    {
+                        sessionLossPending |= SampleHandJoints(frame.PredictedDisplayTime);
+                    }
+
                     if (!sessionLossPending && _hasLeftEyeSwapchain && _hasRightEyeSwapchain)
                     {
                         var leftImageAcquired = false;
@@ -1436,6 +1634,13 @@ public sealed class MainActivity : Activity
             return;
         }
 
+        if (!ReleaseOpenXrHandTrackers())
+        {
+            SetStatus($"{status} One or more hand trackers could not be destroyed; session resources are retained.");
+            RunOnUiThread(() => Finish());
+            return;
+        }
+
         if (!ReleaseOpenXrReferenceSpace())
         {
             SetStatus($"{status} The reference space could not be destroyed; native session resources are retained.");
@@ -1467,6 +1672,61 @@ public sealed class MainActivity : Activity
         _isSessionRunning = false;
         _session = default;
         Log.Warn(LogTag, $"OpenXR session retired after {reason}. Session recreation is not implemented.");
+    }
+
+    private const int HandTrackerCreateInfoType = 1000051001;
+    private const int HandJointsLocateInfoType = 1000051002;
+    private const int HandJointLocationsType = 1000051003;
+
+    [System.Runtime.InteropServices.UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private unsafe delegate XrResult CreateHandTrackerDelegate(
+        ulong session,
+        HandTrackerCreateInfoExt* createInfo,
+        out ulong handTracker);
+
+    [System.Runtime.InteropServices.UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate XrResult DestroyHandTrackerDelegate(ulong handTracker);
+
+    [System.Runtime.InteropServices.UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private unsafe delegate XrResult LocateHandJointsDelegate(
+        ulong handTracker,
+        HandJointsLocateInfoExt* locateInfo,
+        HandJointLocationsExt* locations);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private unsafe struct HandTrackerCreateInfoExt
+    {
+        public int Type;
+        public void* Next;
+        public int Hand;
+        public int HandJointSet;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private unsafe struct HandJointsLocateInfoExt
+    {
+        public int Type;
+        public void* Next;
+        public long DisplayTime;
+        public ulong BaseSpace;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private unsafe struct HandJointLocationsExt
+    {
+        public int Type;
+        public void* Next;
+        public uint IsActive;
+        public uint JointCount;
+        public HandJointLocationExt* JointLocations;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct HandJointLocationExt
+    {
+        public ulong LocationFlags;
+        public Posef Pose;
+        public float Radius;
     }
 
     private static uint ToVulkanApiVersion(ulong xrVersion)
@@ -1510,7 +1770,7 @@ public sealed class MainActivity : Activity
 
         if (_hasSession && _openXr is not null)
         {
-            if (!ReleaseOpenXrReferenceSpace() || !ReleaseOpenXrSwapchains())
+            if (!ReleaseOpenXrHandTrackers() || !ReleaseOpenXrReferenceSpace() || !ReleaseOpenXrSwapchains())
             {
                 return;
             }
