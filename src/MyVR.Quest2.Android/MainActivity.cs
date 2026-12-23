@@ -98,6 +98,7 @@ public sealed class MainActivity : Activity
     private bool _hasLeftHandTracker;
     private bool _hasRightHandTracker;
     private bool _handJointsObserved;
+    private readonly SpatialObservationSequence _handObservationSequence = new();
     private CreateHandTrackerDelegate? _createHandTracker;
     private DestroyHandTrackerDelegate? _destroyHandTracker;
     private LocateHandJointsDelegate? _locateHandJoints;
@@ -824,19 +825,95 @@ public sealed class MainActivity : Activity
 
         EnsureSuccess(result, $"xrLocateHandJointsEXT(hand {handIndex})");
 
+        var side = handIndex == 0 ? TrackedHandSide.Left : TrackedHandSide.Right;
         if (locations.IsActive == 0)
         {
+            PublishHandTrackingLoss(side, predictedDisplayTime);
             return;
         }
 
         activeHands++;
+        const ulong positionTracked = 1UL << 2;
+        const ulong orientationTracked = 1UL << 3;
         for (var index = 0; index < jointCount; index++)
         {
             var flags = joints[index].LocationFlags;
-            if ((flags & positionValid) != 0 && (flags & orientationValid) != 0)
+            var hasValidPose = (flags & positionValid) != 0 &&
+                               (flags & orientationValid) != 0;
+            var position = hasValidPose
+                ? new System.Numerics.Vector3(
+                    joints[index].Pose.Position.X,
+                    joints[index].Pose.Position.Y,
+                    joints[index].Pose.Position.Z)
+                : System.Numerics.Vector3.Zero;
+            var orientation = hasValidPose
+                ? new System.Numerics.Quaternion(
+                    joints[index].Pose.Orientation.X,
+                    joints[index].Pose.Orientation.Y,
+                    joints[index].Pose.Orientation.Z,
+                    joints[index].Pose.Orientation.W)
+                : System.Numerics.Quaternion.Identity;
+
+            var finitePose = float.IsFinite(position.X) &&
+                             float.IsFinite(position.Y) &&
+                             float.IsFinite(position.Z) &&
+                             float.IsFinite(orientation.X) &&
+                             float.IsFinite(orientation.Y) &&
+                             float.IsFinite(orientation.Z) &&
+                             float.IsFinite(orientation.W) &&
+                             orientation.LengthSquared() > 1e-8f;
+            var trackingState = !hasValidPose || !finitePose
+                ? SpatialTrackingState.Lost
+                : (flags & positionTracked) != 0 && (flags & orientationTracked) != 0
+                    ? SpatialTrackingState.Tracked
+                    : SpatialTrackingState.NotTracked;
+
+            if (trackingState == SpatialTrackingState.Lost)
+            {
+                position = System.Numerics.Vector3.Zero;
+                orientation = System.Numerics.Quaternion.Identity;
+            }
+
+            var confidence = trackingState switch
+            {
+                SpatialTrackingState.Tracked => 1f,
+                SpatialTrackingState.NotTracked => 0.5f,
+                _ => 0f
+            };
+            var pose = new SpatialPoseObservation(
+                "openxr.ext-hand-tracking",
+                HandJointObservation.GetEffectorId(side, (TrackedHandJoint)index),
+                "openxr.local",
+                predictedDisplayTime,
+                position,
+                orientation,
+                confidence,
+                trackingState);
+            var observation = new HandJointObservation(side, (TrackedHandJoint)index, pose);
+            _handObservationSequence.TryAccept(observation.Pose);
+
+            if (trackingState != SpatialTrackingState.Lost)
             {
                 validJointCount++;
             }
+        }
+    }
+
+    private void PublishHandTrackingLoss(TrackedHandSide side, long predictedDisplayTime)
+    {
+        for (var index = 0; index < 26; index++)
+        {
+            var joint = (TrackedHandJoint)index;
+            var pose = new SpatialPoseObservation(
+                "openxr.ext-hand-tracking",
+                HandJointObservation.GetEffectorId(side, joint),
+                "openxr.local",
+                predictedDisplayTime,
+                System.Numerics.Vector3.Zero,
+                System.Numerics.Quaternion.Identity,
+                0f,
+                SpatialTrackingState.Lost);
+            _handObservationSequence.TryAccept(new HandJointObservation(side, joint, pose).Pose);
         }
     }
 
