@@ -8,6 +8,7 @@
 - .NET 10 Android host, referencing the portable .NET 10 MyVR core and .NET 10 test suite.
 - Silk.NET OpenXR, OpenXR KHR extensions, and Vulkan bindings at 2.23.0.
 - Khronos `openxr_loader_for_android` AAR version 1.1.62.
+- The Quest manifest declares `com.oculus.permission.HAND_TRACKING` and the optional `oculus.software.handtracking` feature (`required=false`), preserving installability when hands are unavailable while the interaction target remains hand-first.
 - Android, OpenXR, and Vulkan APIs remain in `src/MyVR.Quest2.Android`; they are not referenced by `src/MyVR.Core`.
 
 ## Implemented host path
