@@ -86,3 +86,13 @@ These workflow results establish software build/test/package evidence. They do n
 6. Verify deterministic and exact-head CI gates; leave physical Quest compatibility and visual confirmation as the final owner-device gate.
 
 No emulator or CI workflow can guarantee physical Quest 2 compatibility. Do not request headset setup until the software path can show the Workshop Moniker rather than the diagnostic bootstrap screen.
+
+## Owner-directed next playable milestone — ConstructorBots, hand-first
+
+The immediate MyVR product target is now the ConstructorBots Foundry vertical slice, not completion of the entire Workshop architecture. It must be a native MyVR Quest 2 application and must use tracked hands as the primary interaction surface; a controller-only port is not acceptance. The canonical Workshop Moniker remains the intended arrival when Experiences provides immutable identity and the shared resolver path. Until then, a development-only Foundry fixture must be visibly labelled and must not invent canonical Experience identity.
+
+The first physical play loop is: visible stereo Worksite → visible tracked hands → approach the workcell → point/pinch to inspect → deliberate hand confirmation → existing ConstructorBots delivery/dispatch/working/completed lifecycle and authoritative output.
+
+The current Android host does **not** yet acquire live hand joints, render hands or the Worksite, or submit a projection layer. The portable spatial-observation contract is not a substitute for native OpenXR hand acquisition. Follow [Quest 2 hand-first interaction](QUEST2_HAND_INTERACTION.md) for extension negotiation, predicted-time joint sampling, validity/confidence/tracking-loss handling, shared semantic interpretation, and acceptance evidence. Tracking/focus/session loss must release held interactions; a gesture never bypasses ConstructorBots' station authorization or Simulation validation.
+
+When paired, AnyApp is the preferred optional local desktop peer for bounded heavy, non-frame-critical work. It may provide artifact caching/materialization, persistence/indexing, content preparation, larger simulation batches, and supported desktop CPU/GPU computation. MyVR must remain independently launchable and keep hand tracking, immediate interaction, and every XR frame local. ServerApp remains the optional governed remote-compute host. Desktop pairing is deferred until there is a software candidate worth installing.
