@@ -154,7 +154,7 @@ public sealed class MainActivity : Activity
                 $"Primary-stereo swapchains and { _leftEyeSwapchainImages.Length + _rightEyeSwapchainImages.Length } runtime-owned Vulkan images are enumerated.\n" +
                 "Per-eye swapchain image acquire/wait/release is implemented on renderable frames. " +
                 $"Runtime hand-tracking extension: {(_supportsHandTracking ? "advertised and enabled; left/right trackers created and 26 joints sampled at predicted display time" : "not advertised")}. " +
-                "Portable joint-observation publication, visible hand rendering, projection-layer submission, Vulkan scene rendering, " +
+                "Visible hand rendering, shared semantic interaction, projection-layer submission, Vulkan scene rendering, " +
                 "canonical Experience resolution, and Workshop Moniker presentation remain pending.");
             Log.Info(
                 LogTag,
@@ -811,21 +811,22 @@ public sealed class MainActivity : Activity
             BaseSpace = _appSpace.Handle
         };
 
+        var side = handIndex == 0 ? TrackedHandSide.Left : TrackedHandSide.Right;
         var result = _locateHandJoints!(tracker, &locateInfo, &locations);
         if (result == XrResult.SessionLossPending)
         {
+            PublishHandTrackingLoss(side, predictedDisplayTime);
             sessionLossPending = true;
             return;
         }
 
         if (result == XrResult.ErrorSessionNotRunning)
         {
+            PublishHandTrackingLoss(side, predictedDisplayTime);
             return;
         }
 
         EnsureSuccess(result, $"xrLocateHandJointsEXT(hand {handIndex})");
-
-        var side = handIndex == 0 ? TrackedHandSide.Left : TrackedHandSide.Right;
         if (locations.IsActive == 0)
         {
             PublishHandTrackingLoss(side, predictedDisplayTime);
@@ -876,8 +877,9 @@ public sealed class MainActivity : Activity
 
             var confidence = trackingState switch
             {
+                // XR_EXT_hand_tracking exposes tracked flags, not a numeric
+                // confidence value; do not invent one for valid-but-untracked poses.
                 SpatialTrackingState.Tracked => 1f,
-                SpatialTrackingState.NotTracked => 0.5f,
                 _ => 0f
             };
             var pose = new SpatialPoseObservation(
