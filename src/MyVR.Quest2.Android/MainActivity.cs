@@ -296,17 +296,24 @@ public sealed class MainActivity : Activity
 
         var androidExtensionBytes = Encoding.UTF8.GetBytes(AndroidCreateInstanceExtension + "\0");
         var vulkanExtensionBytes = Encoding.UTF8.GetBytes(VulkanEnable2Extension + "\0");
+        var handTrackingExtensionBytes = Encoding.UTF8.GetBytes(HandTrackingExtension + "\0");
         fixed (byte* androidExtensionName = androidExtensionBytes)
         fixed (byte* vulkanExtensionName = vulkanExtensionBytes)
+        fixed (byte* handTrackingExtensionName = handTrackingExtensionBytes)
         {
-            byte** enabledExtensions = stackalloc byte*[2];
+            var enabledExtensionCount = _supportsHandTracking ? 3u : 2u;
+            byte** enabledExtensions = stackalloc byte*[(int)enabledExtensionCount];
             enabledExtensions[0] = androidExtensionName;
             enabledExtensions[1] = vulkanExtensionName;
+            if (_supportsHandTracking)
+            {
+                enabledExtensions[2] = handTrackingExtensionName;
+            }
 
             var createInfo = new InstanceCreateInfo(
                 next: &androidCreateInfo,
                 applicationInfo: applicationInfo,
-                enabledExtensionCount: 2,
+                enabledExtensionCount: enabledExtensionCount,
                 enabledExtensionNames: enabledExtensions);
 
             result = _openXr.CreateInstance(&createInfo, ref _instance);
