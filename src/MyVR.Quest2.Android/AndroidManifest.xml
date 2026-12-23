@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- Quest requires both entries before XR_EXT_hand_tracking can expose hands. -->
+  <uses-permission android:name="com.oculus.permission.HAND_TRACKING" />
+  <uses-feature
+      android:name="oculus.software.handtracking"
+      android:required="false" />
+</manifest>
