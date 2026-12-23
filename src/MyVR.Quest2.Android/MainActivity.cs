@@ -731,7 +731,7 @@ public sealed class MainActivity : Activity
         var leftInfo = new HandTrackerCreateInfoExt
         {
             Type = HandTrackerCreateInfoType,
-            Hand = 0,
+            Hand = HandLeft,
             HandJointSet = 0
         };
         EnsureSuccess(
@@ -742,7 +742,7 @@ public sealed class MainActivity : Activity
         var rightInfo = new HandTrackerCreateInfoExt
         {
             Type = HandTrackerCreateInfoType,
-            Hand = 1,
+            Hand = HandRight,
             HandJointSet = 0
         };
         EnsureSuccess(
@@ -1751,6 +1751,8 @@ public sealed class MainActivity : Activity
         Log.Warn(LogTag, $"OpenXR session retired after {reason}. Session recreation is not implemented.");
     }
 
+    private const int HandLeft = 1;
+    private const int HandRight = 2;
     private const int HandTrackerCreateInfoType = 1000051001;
     private const int HandJointsLocateInfoType = 1000051002;
     private const int HandJointLocationsType = 1000051003;
