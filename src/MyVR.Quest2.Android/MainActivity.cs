@@ -734,7 +734,7 @@ public sealed class MainActivity : Activity
             HandJointSet = 0
         };
         EnsureSuccess(
-            _createHandTracker(_session, &leftInfo, out _leftHandTracker),
+            _createHandTracker(_session.Handle, &leftInfo, out _leftHandTracker),
             "xrCreateHandTrackerEXT(left)");
         _hasLeftHandTracker = true;
 
@@ -745,7 +745,7 @@ public sealed class MainActivity : Activity
             HandJointSet = 0
         };
         EnsureSuccess(
-            _createHandTracker(_session, &rightInfo, out _rightHandTracker),
+            _createHandTracker(_session.Handle, &rightInfo, out _rightHandTracker),
             "xrCreateHandTrackerEXT(right)");
         _hasRightHandTracker = true;
 
@@ -807,7 +807,7 @@ public sealed class MainActivity : Activity
         {
             Type = HandJointsLocateInfoType,
             DisplayTime = predictedDisplayTime,
-            BaseSpace = _appSpace
+            BaseSpace = _appSpace.Handle
         };
 
         var result = _locateHandJoints!(tracker, &locateInfo, &locations);
