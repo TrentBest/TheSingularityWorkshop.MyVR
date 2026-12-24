@@ -1,8 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+          android:installLocation="auto">
+  <uses-feature
+      android:name="android.hardware.vr.headtracking"
+      android:version="1"
+      android:required="true" />
+
   <!-- Quest requires both entries before XR_EXT_hand_tracking can expose hands. -->
   <uses-permission android:name="com.oculus.permission.HAND_TRACKING" />
   <uses-feature
       android:name="oculus.software.handtracking"
       android:required="false" />
+
+  <application android:allowBackup="false">
+    <meta-data
+        android:name="com.oculus.supportedDevices"
+        android:value="quest2" />
+  </application>
 </manifest>
