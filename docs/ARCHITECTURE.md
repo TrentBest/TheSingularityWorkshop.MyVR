@@ -71,7 +71,7 @@ MyVR owns:
 - OpenXR frame timing, stereo view acquisition, swapchain ownership, and frame submission.
 - Vulkan presentation/backend integration for the headset runtime.
 - Device-specific controller/hand observations normalized into named, timestamped spatial frames with tracking confidence and explicit tracking-loss state; coordinate-frame conversion and per-effector timestamp ordering remain host-adapter responsibilities.
-- Headset/controller/hand tracking acquisition and input mapping (native Quest acquisition remains pending).
+- Headset/controller/hand tracking acquisition and input mapping. Native Quest `XR_EXT_hand_tracking` tracker creation, predicted-time joint sampling, portable observation publication, and explicit tracking-loss handling are implemented and CI-validated; physical runtime acquisition and visible hand presentation remain unverified.
 - VR spatial presentation, interaction, haptics, and spatial audio.
 - Spatial selection, manipulation, world-space interaction surfaces, and delivery of semantic intents to the owning Experience for immersive inspection/creation workflows.
 - Host adapters that connect the shared execution result to VR capabilities.
