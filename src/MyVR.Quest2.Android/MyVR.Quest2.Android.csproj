@@ -9,6 +9,9 @@
     <ApplicationDisplayVersion>0.1.0</ApplicationDisplayVersion>
     <SupportedOSPlatformVersion>29.0</SupportedOSPlatformVersion>
     <TargetPlatformMinVersion>29.0</TargetPlatformMinVersion>
+    <AndroidTargetSdkVersion>34</AndroidTargetSdkVersion>
+    <AndroidInstallLocation>Auto</AndroidInstallLocation>
+    <AndroidAllowBackup>false</AndroidAllowBackup>
     <RuntimeIdentifiers>android-arm64</RuntimeIdentifiers>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
