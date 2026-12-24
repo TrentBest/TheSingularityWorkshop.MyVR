@@ -1,6 +1,6 @@
 # Quest 2 hand-first interaction and ConstructorBots vertical slice
 
-**Status:** target contract and implementation plan. No live hand tracking is claimed by the current Android host.
+**Status:** native OpenXR hand-tracking acquisition is implemented in the Android host and portable observations are published by MyVR.Core. Exact-head Android/CI validation passes; live Quest runtime acquisition, visible hand rendering, semantic interaction, and physical-headset play remain unverified.
 
 ## Product requirement
 
@@ -30,7 +30,7 @@ The canonical Moniker remains the intended arrival identity. Until Experiences p
 7. Require the existing ConstructorBots host authorization and in-range inspected workcell before dispatch. Use an explicit confirmation interaction for the irreversible dispatch action; the Experience still validates `workshop.construction.machine-dispatch.v1` and the exact project/workcell/vehicle state.
 8. On tracking loss, focus loss, session pause, cancellation, or hand-tracker destruction, release held interactions and cancel incomplete manipulation. Never convert loss into a successful action.
 
-The exact OpenXR extension/permission combination must be verified against the Quest 2 runtime and Android package before claiming hardware support. Do not assume controller tracking is equivalent to hand tracking.
+The Android package declares the Quest hand-tracking permission and optional feature, and the host negotiates `XR_EXT_hand_tracking` only when the runtime advertises it. The source/build path is implemented and CI-validated; the extension/permission combination still needs confirmation on a physical Quest 2 runtime before claiming hardware operation. Do not assume controller tracking is equivalent to hand tracking.
 
 ## First playable loop
 
@@ -51,6 +51,12 @@ When the user's desktop is paired, AnyApp is the preferred **local companion** f
 The companion must be explicitly paired/authorized and expose named, bounded capabilities with request identity, cancellation, resource limits, deadlines, and explicit result/error states. Do not expose arbitrary shell, filesystem, process, or reflection operations. MyVR must remain independently launchable and must continue its next frame, hand tracking, immediate interaction, and presentation if AnyApp disconnects. No remote result may be required to complete the current XR frame.
 
 ServerApp remains the optional governed remote-compute manifestation. AnyApp is the local desktop peer; it is not a mandatory proxy or replacement for ServerApp's remote-host role. The transport and workload contract must be reused from shared Workshop bridge/host contracts where available, not invented as a MyVR-only RPC framework.
+
+## Current implementation checkpoint
+
+The Android host now resolves the native `XR_EXT_hand_tracking` entry points, creates session-owned left/right trackers, samples the 26-joint set at the predicted display time in the same app space as the stereo views, and publishes SDK-neutral `HandJointObservation` / `SpatialPoseObservation` values. Runtime validity/tracked flags map to explicit `Tracked`, `NotTracked`, and `Lost` states; inactive or unavailable hands publish loss rather than stale poses. Trackers are torn down before their owning OpenXR session resources. OpenXR does not expose a numeric confidence value in this extension, so the host's confidence is a state mapping, not a measured probability.
+
+The latest exact-head `development` checkpoint passed MyVR CI #451, Quest 2 Android Host #399, Sith Policy #347, and Pages #113. This proves source/build/package/workflow contracts only. The current host still lacks a completed Vulkan scene draw and non-empty stereo projection submission, and the portable observations are not yet connected to shared Gestures/FSM_UserIO semantic interaction. No physical Quest 2 runtime test has been recorded.
 
 ## Evidence gates
 
