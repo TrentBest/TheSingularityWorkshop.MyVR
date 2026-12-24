@@ -10,6 +10,7 @@
     <SupportedOSPlatformVersion>29.0</SupportedOSPlatformVersion>
     <TargetPlatformMinVersion>29.0</TargetPlatformMinVersion>
     <AndroidTargetSdkVersion>34</AndroidTargetSdkVersion>
+    <TargetSdkVersion>34</TargetSdkVersion>
     <AndroidInstallLocation>Auto</AndroidInstallLocation>
     <AndroidAllowBackup>false</AndroidAllowBackup>
     <RuntimeIdentifiers>android-arm64</RuntimeIdentifiers>
