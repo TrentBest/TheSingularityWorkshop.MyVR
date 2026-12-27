@@ -2062,6 +2062,7 @@ public sealed class MainActivity : Activity
             : $"Enabled OpenXR extensions: {string.Join(", ", _enabledOpenXrExtensions)}";
         return "HOST CAPABILITY MAP — observed, not granted authority\\n" +
                extensionSummary + "\\n" +
+               graphicsSummary + "\\n" +
                string.Join("\\n", lines) +
                "\\n\\nNo host action is authorized by capability discovery.";
     }
