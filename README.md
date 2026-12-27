@@ -96,6 +96,7 @@ Every push to `development` validates and deploys `site/` to GitHub Pages; pull 
 - [Security Model](docs/SECURITY_MODEL.md)
 - [Quest 2 host implementation](docs/QUEST2_ANDROID_HOST.md)
 - [Quest 2 hand-first interaction and ConstructorBots slice](docs/QUEST2_HAND_INTERACTION.md)
+- [Host Mycelium: adaptive capability and affordance mapping](docs/HOST_MYCELIUM_ADAPTIVE_CAPABILITY_MAP.md)
 - [Implementation Notes](docs/IMPLEMENTATION_NOTES.md)
 - [Roadmap](docs/ROADMAP.md)
 
