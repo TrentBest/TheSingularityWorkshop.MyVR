@@ -107,3 +107,20 @@ Default to local storage and minimal collection. Export or share only through an
 - [ ] Quest 2 diagnostics distinguish runtime-reported facts, app observations, and unavailable data.
 - [ ] No broad Quest/hardware claim without physical-device evidence.
 - [ ] No arbitrary OS command, shell, process, filesystem, or background input-monitoring surface is introduced.
+
+
+## First Quest host population slice
+
+The Quest Android host now constructs a fresh `HostCapabilityMap` from concrete lifecycle and initialization facts after OpenXR/Vulkan/session setup. Its diagnostic TextView displays each observation with state and source identifier. The first population slice covers:
+
+- Android activity lifecycle presence;
+- OpenXR instance and HMD system acquisition;
+- OpenXR-negotiated Vulkan instance and device creation;
+- primary-stereo left/right swapchain creation and image enumeration;
+- `XR_EXT_hand_tracking` extension advertisement;
+- left/right hand-tracker creation;
+- first successful active-hand joint sample.
+
+The map uses the runtime identifier `openxr.android`; it does not claim a headset model or OpenXR runtime vendor identity that the current host has not queried. Hand tracking is marked unavailable when the extension is not advertised, degraded when advertised but both trackers are not present, and available only when both trackers exist. Joint sampling remains unknown until an active sample is observed.
+
+This is a diagnostic snapshot, not a live authorization service. It does not request permissions, invoke host actions, retain raw joint histories, or authorize Experiences. It currently does not report the physical Vulkan GPU name/driver, exact enabled extension inventory, Android permission grant state, thermal/performance metrics, or runtime revocation events as typed observations. Those remain explicit follow-up work.
