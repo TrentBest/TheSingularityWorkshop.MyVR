@@ -41,11 +41,6 @@ public sealed record HostCapabilityObservation
             throw new ArgumentOutOfRangeException(nameof(state));
         }
 
-        if (string.IsNullOrWhiteSpace(observedAt.ToString()))
-        {
-            throw new ArgumentOutOfRangeException(nameof(observedAt));
-        }
-
         State = state;
         ObservedAtUtc = observedAt.ToUniversalTime();
         Detail = string.IsNullOrWhiteSpace(detail) ? null : detail.Trim();
