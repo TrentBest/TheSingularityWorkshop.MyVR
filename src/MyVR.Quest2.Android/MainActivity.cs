@@ -122,6 +122,7 @@ public sealed class MainActivity : Activity
     private bool _framePacingStarted;
     private volatile bool _isDestroyed;
     private DeviceSessionLifecycleBridge? _sessionLifecycle;
+    private HostCapabilityMap? _hostCapabilityMap;
 
     protected override void OnCreate(Bundle? savedInstanceState)
     {
@@ -145,6 +146,7 @@ public sealed class MainActivity : Activity
             _sessionLifecycle = new DeviceSessionLifecycleBridge(new DeviceRuntimeSession());
             _sessionLifecycle.RuntimeConnected();
             StartOpenXrEventPump();
+            RefreshHostCapabilityMap();
             SetStatus(
                 $"OpenXR session created for HMD system 0x{_systemId:x}.\n" +
                 $"Vulkan API range: 0x{_vulkanMinApiVersion:x}–0x{_vulkanMaxApiVersion:x}.\n" +
@@ -155,7 +157,8 @@ public sealed class MainActivity : Activity
                 "Per-eye swapchain image acquire/wait/release is implemented on renderable frames. " +
                 $"Runtime hand-tracking extension: {(_supportsHandTracking ? "advertised and enabled; left/right trackers created and 26 joints sampled at predicted display time" : "not advertised")}. " +
                 "Visible hand rendering, shared semantic interaction, projection-layer submission, Vulkan scene rendering, " +
-                "canonical Experience resolution, and Workshop Moniker presentation remain pending.");
+                "canonical Experience resolution, and Workshop Moniker presentation remain pending.\n\n" +
+                FormatHostCapabilityMap());
             Log.Info(
                 LogTag,
                 $"OpenXR session created. Vulkan graphics queue family: {_queueFamilyIndex}.");
@@ -776,6 +779,8 @@ public sealed class MainActivity : Activity
             SetStatus(
                 $"Native OpenXR hand tracking is active: {activeHands} hand(s), {validJointCount} valid joints sampled at predicted display time. " +
                 "Visible hand rendering, semantic interaction, and projection-layer submission remain pending.");
+            RefreshHostCapabilityMap();
+            SetStatus(FormatHostCapabilityMap());
             Log.Info(
                 LogTag,
                 $"OpenXR hand joints first observed: {activeHands} active hand(s), {validJointCount} valid joints.");
@@ -1929,6 +1934,71 @@ public sealed class MainActivity : Activity
 
         _javaVm = 0;
         _nativeResourcesReleased = true;
+    }
+
+    private void RefreshHostCapabilityMap()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var observations = new List<HostCapabilityObservation>
+        {
+            Observe("android.activity", _isDestroyed
+                ? HostCapabilityState.Revoked
+                : HostCapabilityState.Available, "android.activity.lifecycle"),
+            Observe("openxr.instance", _hasInstance
+                ? HostCapabilityState.Available
+                : HostCapabilityState.Unavailable, "openxr.instance.create"),
+            Observe("openxr.hmd-system", _systemId != 0
+                ? HostCapabilityState.Available
+                : HostCapabilityState.Unknown, "openxr.xrGetSystem"),
+            Observe("vulkan.instance", _hasVulkanInstance
+                ? HostCapabilityState.Available
+                : HostCapabilityState.Unavailable, "openxr.vulkan-enable2"),
+            Observe("vulkan.device", _hasVulkanDevice
+                ? HostCapabilityState.Available
+                : HostCapabilityState.Unavailable, "openxr.vulkan-enable2"),
+            Observe("openxr.primary-stereo-swapchains",
+                _hasLeftEyeSwapchain && _hasRightEyeSwapchain &&
+                _leftEyeSwapchainImages.Length > 0 && _rightEyeSwapchainImages.Length > 0
+                    ? HostCapabilityState.Available
+                    : HostCapabilityState.Unknown,
+                "openxr.swapchain-enumeration"),
+            Observe("openxr.hand-tracking-extension", _supportsHandTracking
+                ? HostCapabilityState.Available
+                : HostCapabilityState.Unavailable, "openxr.extension-enumeration"),
+            Observe("openxr.hand-trackers",
+                _hasLeftHandTracker && _hasRightHandTracker
+                    ? HostCapabilityState.Available
+                    : _supportsHandTracking
+                        ? HostCapabilityState.Degraded
+                        : HostCapabilityState.Unavailable,
+                "openxr.ext-hand-tracking"),
+            Observe("openxr.hand-joint-sampling", _handJointsObserved
+                ? HostCapabilityState.Available
+                : _supportsHandTracking
+                    ? HostCapabilityState.Unknown
+                    : HostCapabilityState.Unavailable,
+                "openxr.xrLocateHandJointsEXT")
+        };
+
+        _hostCapabilityMap = new HostCapabilityMap("openxr.android", observations);
+
+        HostCapabilityObservation Observe(string id, HostCapabilityState state, string source) =>
+            new(id, state, source, now);
+    }
+
+    private string FormatHostCapabilityMap()
+    {
+        RefreshHostCapabilityMap();
+        if (_hostCapabilityMap is null)
+        {
+            return "HOST CAPABILITY MAP\\nNot available.";
+        }
+
+        var lines = _hostCapabilityMap.Observations.Select(observation =>
+            $"{observation.State,-16} {observation.CapabilityId} [{observation.SourceId}]");
+        return "HOST CAPABILITY MAP — observed, not granted authority\\n" +
+               string.Join("\\n", lines) +
+               "\\n\\nNo host action is authorized by capability discovery.";
     }
 
     private void SetStatus(string message)
