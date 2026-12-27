@@ -67,6 +67,15 @@ public sealed class HostCapabilityMapTests
     }
 
     [Fact]
+    public void Future_dated_observation_is_not_treated_as_current()
+    {
+        var observation = Observation("display.stereo", HostCapabilityState.Available);
+
+        Assert.True(observation.IsStale(
+            CapturedAt.AddSeconds(-1), TimeSpan.FromMinutes(1)));
+    }
+
+    [Fact]
     public void Observation_preserves_source_and_normalizes_timestamp_to_utc()
     {
         var localOffset = TimeSpan.FromHours(-8);
