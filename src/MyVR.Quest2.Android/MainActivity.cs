@@ -23,6 +23,7 @@ using VkDeviceQueueCreateInfo = Silk.NET.Vulkan.DeviceQueueCreateInfo;
 using VkInstance = Silk.NET.Vulkan.Instance;
 using VkInstanceCreateInfo = Silk.NET.Vulkan.InstanceCreateInfo;
 using VkPhysicalDevice = Silk.NET.Vulkan.PhysicalDevice;
+using VkPhysicalDeviceProperties = Silk.NET.Vulkan.PhysicalDeviceProperties;
 using VkPhysicalDeviceFeatures = Silk.NET.Vulkan.PhysicalDeviceFeatures;
 using VkQueue = Silk.NET.Vulkan.Queue;
 using VkQueueFamilyProperties = Silk.NET.Vulkan.QueueFamilyProperties;
@@ -75,6 +76,12 @@ public sealed class MainActivity : Activity
     private nint _vulkanLibrary;
     private VkInstance _vulkanInstance;
     private VkPhysicalDevice _vulkanPhysicalDevice;
+    private string? _vulkanDeviceName;
+    private uint? _vulkanVendorId;
+    private uint? _vulkanDeviceId;
+    private uint? _vulkanDeviceType;
+    private uint? _vulkanApiVersion;
+    private uint? _vulkanDriverVersion;
     private VkDevice _vulkanDevice;
     private VkQueue _graphicsQueue;
     private Session _session;
@@ -427,6 +434,19 @@ public sealed class MainActivity : Activity
                 ref physicalDeviceHandle);
             EnsureSuccess(xrResult, "xrGetVulkanGraphicsDevice2KHR");
             _vulkanPhysicalDevice = new VkPhysicalDevice(physicalDeviceHandle.Handle);
+
+            // Query the exact physical device selected by the active OpenXR runtime.
+            // Preserve raw Vulkan version values; driver-version packing is vendor-specific.
+            _vulkan.GetPhysicalDeviceProperties(_vulkanPhysicalDevice, out VkPhysicalDeviceProperties physicalDeviceProperties);
+            _vulkanVendorId = physicalDeviceProperties.VendorID;
+            _vulkanDeviceId = physicalDeviceProperties.DeviceID;
+            _vulkanDeviceType = (uint)physicalDeviceProperties.DeviceType;
+            _vulkanApiVersion = physicalDeviceProperties.ApiVersion;
+            _vulkanDriverVersion = physicalDeviceProperties.DriverVersion;
+            fixed (byte* deviceName = physicalDeviceProperties.DeviceName)
+            {
+                _vulkanDeviceName = Marshal.PtrToStringAnsi((nint)deviceName)?.TrimEnd('\\0');
+            }
 
             uint queueFamilyCount = 0;
             _vulkan.GetPhysicalDeviceQueueFamilyProperties(
@@ -1970,6 +1990,15 @@ public sealed class MainActivity : Activity
             Observe("vulkan.device", _hasVulkanDevice
                 ? HostCapabilityState.Available
                 : HostCapabilityState.Unavailable, "openxr.vulkan-enable2"),
+            Observe("vulkan.physical-device-properties", _vulkanDeviceName is not null
+                ? HostCapabilityState.Available
+                : _hasVulkanDevice
+                    ? HostCapabilityState.Degraded
+                    : HostCapabilityState.Unknown,
+                "vulkan.vkGetPhysicalDeviceProperties",
+                _vulkanDeviceName is null
+                    ? "Physical-device properties have not been captured."
+                    : $"name={_vulkanDeviceName}; vendor=0x{_vulkanVendorId:x4}; device=0x{_vulkanDeviceId:x4}; type={_vulkanDeviceType}; api=0x{_vulkanApiVersion:x8}; driver=0x{_vulkanDriverVersion:x8}"),
             Observe("openxr.primary-stereo-swapchains",
                 _hasLeftEyeSwapchain && _hasRightEyeSwapchain &&
                 _leftEyeSwapchainImages.Length > 0 && _rightEyeSwapchainImages.Length > 0
@@ -2025,6 +2054,9 @@ public sealed class MainActivity : Activity
         var lines = _hostCapabilityMap.Observations.Select(observation =>
             $"{observation.State,-16} {observation.CapabilityId} [{observation.SourceId}]" +
             (string.IsNullOrWhiteSpace(observation.Detail) ? string.Empty : $" — {observation.Detail}"));
+        var graphicsSummary = _vulkanDeviceName is null
+            ? "Vulkan physical-device identity: not established."
+            : $"Vulkan device: {_vulkanDeviceName}; vendor 0x{_vulkanVendorId:x4}; device 0x{_vulkanDeviceId:x4}; API 0x{_vulkanApiVersion:x8}; driver raw 0x{_vulkanDriverVersion:x8}.";
         var extensionSummary = _enabledOpenXrExtensions.Length == 0
             ? "Enabled OpenXR extensions: not established."
             : $"Enabled OpenXR extensions: {string.Join(", ", _enabledOpenXrExtensions)}";
