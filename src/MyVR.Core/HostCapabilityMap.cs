@@ -57,7 +57,8 @@ public sealed record HostCapabilityObservation
             throw new ArgumentOutOfRangeException(nameof(maximumAge));
         }
 
-        return now.ToUniversalTime() - ObservedAtUtc > maximumAge;
+        var age = now.ToUniversalTime() - ObservedAtUtc;
+        return age < TimeSpan.Zero || age > maximumAge;
     }
 
     private static string RequireIdentifier(string value, string parameterName)
