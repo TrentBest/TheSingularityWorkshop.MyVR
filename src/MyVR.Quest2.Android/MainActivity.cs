@@ -443,10 +443,8 @@ public sealed class MainActivity : Activity
             _vulkanDeviceType = (uint)physicalDeviceProperties.DeviceType;
             _vulkanApiVersion = physicalDeviceProperties.ApiVersion;
             _vulkanDriverVersion = physicalDeviceProperties.DriverVersion;
-            fixed (byte* deviceName = physicalDeviceProperties.DeviceName)
-            {
-                _vulkanDeviceName = Marshal.PtrToStringAnsi((nint)deviceName)?.TrimEnd((char)0);
-            }
+            byte* deviceName = physicalDeviceProperties.DeviceName;
+            _vulkanDeviceName = Marshal.PtrToStringAnsi((nint)deviceName)?.TrimEnd((char)0);
 
             uint queueFamilyCount = 0;
             _vulkan.GetPhysicalDeviceQueueFamilyProperties(
