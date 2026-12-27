@@ -93,6 +93,8 @@ public sealed class MainActivity : Activity
     private bool _hasVulkanInstance;
     private bool _hasVulkanDevice;
     private bool _supportsHandTracking;
+    private string[] _advertisedOpenXrExtensions = Array.Empty<string>();
+    private string[] _enabledOpenXrExtensions = Array.Empty<string>();
     private ulong _leftHandTracker;
     private ulong _rightHandTracker;
     private bool _hasLeftHandTracker;
@@ -266,16 +268,25 @@ public sealed class MainActivity : Activity
         var hasAndroidCreateInstance = false;
         var hasVulkanEnable2 = false;
         _supportsHandTracking = false;
+        var advertisedExtensions = new List<string>(extensions.Length);
         for (var index = 0; index < extensions.Length; index++)
         {
             fixed (byte* extensionName = extensions[index].ExtensionName)
             {
                 var name = Marshal.PtrToStringAnsi((nint)extensionName);
+                if (!string.IsNullOrWhiteSpace(name))
+                {
+                    advertisedExtensions.Add(name);
+                }
                 hasAndroidCreateInstance |= name == AndroidCreateInstanceExtension;
                 hasVulkanEnable2 |= name == VulkanEnable2Extension;
                 _supportsHandTracking |= name == HandTrackingExtension;
             }
         }
+        _advertisedOpenXrExtensions = advertisedExtensions
+            .Distinct(StringComparer.Ordinal)
+            .OrderBy(name => name, StringComparer.Ordinal)
+            .ToArray();
 
         if (!hasAndroidCreateInstance)
         {
@@ -332,6 +343,9 @@ public sealed class MainActivity : Activity
         }
         EnsureSuccess(result, "xrCreateInstance");
         _hasInstance = true;
+        _enabledOpenXrExtensions = _supportsHandTracking
+            ? new[] { AndroidCreateInstanceExtension, VulkanEnable2Extension, HandTrackingExtension }
+            : new[] { AndroidCreateInstanceExtension, VulkanEnable2Extension };
 
         var systemGetInfo = new SystemGetInfo(formFactor: FormFactor.HeadMountedDisplay);
         result = _openXr.GetSystem(_instance, ref systemGetInfo, ref _systemId);
@@ -1977,13 +1991,27 @@ public sealed class MainActivity : Activity
                 : _supportsHandTracking
                     ? HostCapabilityState.Unknown
                     : HostCapabilityState.Unavailable,
-                "openxr.xrLocateHandJointsEXT")
+                "openxr.xrLocateHandJointsEXT"),
+            Observe("openxr.extension-inventory", _hasInstance
+                ? HostCapabilityState.Available
+                : HostCapabilityState.Unknown,
+                "openxr.xrEnumerateInstanceExtensionProperties",
+                $"advertised={_advertisedOpenXrExtensions.Length}; enabled={_enabledOpenXrExtensions.Length}"),
+            Observe("openxr.hand-tracking-enabled", _enabledOpenXrExtensions.Contains(HandTrackingExtension, StringComparer.Ordinal)
+                ? HostCapabilityState.Available
+                : _hasInstance
+                    ? HostCapabilityState.Unavailable
+                    : HostCapabilityState.Unknown,
+                "openxr.xrCreateInstance",
+                _enabledOpenXrExtensions.Contains(HandTrackingExtension, StringComparer.Ordinal)
+                    ? HandTrackingExtension
+                    : "Hand tracking extension was not enabled")
         };
 
         _hostCapabilityMap = new HostCapabilityMap("openxr.android", observations);
 
-        HostCapabilityObservation Observe(string id, HostCapabilityState state, string source) =>
-            new(id, state, source, now);
+        HostCapabilityObservation Observe(string id, HostCapabilityState state, string source, string? detail = null) =>
+            new(id, state, source, now, detail);
     }
 
     private string FormatHostCapabilityMap()
@@ -1995,8 +2023,13 @@ public sealed class MainActivity : Activity
         }
 
         var lines = _hostCapabilityMap.Observations.Select(observation =>
-            $"{observation.State,-16} {observation.CapabilityId} [{observation.SourceId}]");
+            $"{observation.State,-16} {observation.CapabilityId} [{observation.SourceId}]" +
+            (string.IsNullOrWhiteSpace(observation.Detail) ? string.Empty : $" — {observation.Detail}"));
+        var extensionSummary = _enabledOpenXrExtensions.Length == 0
+            ? "Enabled OpenXR extensions: not established."
+            : $"Enabled OpenXR extensions: {string.Join(", ", _enabledOpenXrExtensions)}";
         return "HOST CAPABILITY MAP — observed, not granted authority\\n" +
+               extensionSummary + "\\n" +
                string.Join("\\n", lines) +
                "\\n\\nNo host action is authorized by capability discovery.";
     }
