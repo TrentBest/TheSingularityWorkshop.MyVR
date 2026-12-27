@@ -445,7 +445,7 @@ public sealed class MainActivity : Activity
             _vulkanDriverVersion = physicalDeviceProperties.DriverVersion;
             fixed (byte* deviceName = physicalDeviceProperties.DeviceName)
             {
-                _vulkanDeviceName = Marshal.PtrToStringAnsi((nint)deviceName)?.TrimEnd('\0');
+                _vulkanDeviceName = Marshal.PtrToStringAnsi((nint)deviceName)?.TrimEnd((char)0);
             }
 
             uint queueFamilyCount = 0;
