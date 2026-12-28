@@ -25,7 +25,7 @@
   ],
   "branch_count": 16,
   "status": "NON-COMPLIANT",
-  "evaluated_at": "2026-12-27T11:08:00Z",
-  "workflow_run": "https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/52099352997",
-  "triggering_commit": "da5ef7b7e8e054c5f97e532deb561faf541485de"
+  "evaluated_at": "2026-12-28T13:00:18Z",
+  "workflow_run": "https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/52300131453",
+  "triggering_commit": "e8a498672745ded23c2c309f2a40321abb366ddb"
 }
