@@ -60,22 +60,20 @@ The Android activity creates a `DeviceRuntimeSession` after OpenXR session creat
 
 The device runtime session is independent of Experience identity; canonical Experience resolution can occur later without blocking host lifecycle tracking. Native OpenXR state remains in the Android host for SDK precondition checks.
 
-## Current exact-head evidence
+## Latest exact-head evidence — 2026-12-27
 
-At exact development revision [`7974cf7`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/7974cf7962c813b76bdab6c9af4bee5f166b4068), all three repository workflows ran against that commit:
+Current `development` head: [`ea7d551a1f1222d172e9fbac0f1585ce36f1410b`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/ea7d551a1f1222d172e9fbac0f1585ce36f1410b) — `Fix Vulkan physical-device name buffer access`.
 
-- [MyVR CI #50462920758](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/50462920758) — passed.
-- [Quest 2 Android Host #50462920731](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/50462920731) — passed; Android ARM64 APK build/package, immersive manifest, and packaged OpenXR loader checks succeeded.
-- [Sith Policy #50462920744](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/50462920744) — evaluator executed successfully, but policy status remains NON-COMPLIANT: 16 branches exist instead of exactly `development` + `master`.
-- No branch was deleted or rewritten; cleanup remains owner-controlled.
+All four repository workflows completed against this exact commit:
 
-This checkpoint includes a documentation-only ServerApp companion-boundary clarification after the native swapchain implementation. It does not represent a new renderer or projection-layer integration.
+- [MyVR CI #52184807366](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/52184807366) — passed core build/tests and the Experiences source-contract build/test.
+- [Quest 2 Android Host #52184807365](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/52184807365) — passed Android ARM64 build and packaged OpenXR-loader verification.
+- [MyVR GitHub Pages #52184807988](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/52184807988) — validation, artifact packaging, and deployment passed. Live Arrival Bay: https://trentbest.github.io/TheSingularityWorkshop.MyVR/.
+- [Sith Policy #52184807368](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/52184807368) — development-branch evaluator completed with a warning. The current inventory contains 16 branches, not the required `development` + `master` pair. The workflow succeeds on a development push because branch enforcement is intentionally blocking on the default `master` branch.
 
-The spatial observation lookup normalizes source and effector identifiers on insertion and retrieval; deterministic regression coverage verifies whitespace-normalized lookup. This is portable-core behavior and does not imply live Quest tracking.
+No branch was deleted, merged, or rewritten. The exact-head source change corrects Vulkan physical-device name buffer access only; it does not add a draw path or change the rendering status.
 
-Pages Preview [#48469477094](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48469477094) passed at site revision `038a297`; its artifact was inspected. That historical workflow uploaded a review artifact only. The current workflow deploys every `development` push; see [Pages Experience](PAGES_EXPERIENCE.md).
-
-These workflow results establish software build/test/package evidence. They do not execute the APK on a physical headset, prove runtime extension support, prove a projection layer was submitted, or prove visible output.
+The native OpenXR hand-tracking acquisition path is source-integrated and covered by the Android build/portable tests. Physical Quest runtime acquisition and visible hand presentation remain unverified. The Android activity still submits zero projection layers and displays diagnostic status rather than an Experience. These results prove software build/test/package and Pages deployment only; they do not prove physical Quest compatibility or visible headset output.
 
 ## Path to the first visible Experience
 
@@ -94,6 +92,6 @@ The immediate MyVR product target is now the ConstructorBots Foundry vertical sl
 
 The first physical play loop is: visible stereo Worksite → visible tracked hands → approach the workcell → point/pinch to inspect → deliberate hand confirmation → existing ConstructorBots delivery/dispatch/working/completed lifecycle and authoritative output.
 
-The current Android host does **not** yet acquire live hand joints, render hands or the Worksite, or submit a projection layer. The portable spatial-observation contract is not a substitute for native OpenXR hand acquisition. Follow [Quest 2 hand-first interaction](QUEST2_HAND_INTERACTION.md) for extension negotiation, predicted-time joint sampling, validity/confidence/tracking-loss handling, shared semantic interpretation, and acceptance evidence. Tracking/focus/session loss must release held interactions; a gesture never bypasses ConstructorBots' station authorization or Simulation validation.
+The Android host now negotiates `XR_EXT_hand_tracking` when advertised, creates session-owned left/right trackers, samples the 26-joint set at predicted display time, and publishes SDK-neutral observations with explicit validity/tracking-loss state. This is source/build evidence, not proof that the extension works on a physical Quest 2. Visible hand rendering and semantic interaction remain unimplemented. Follow [Quest 2 hand-first interaction](QUEST2_HAND_INTERACTION.md) for shared semantic interpretation and acceptance evidence. Tracking/focus/session loss must release held interactions; a gesture never bypasses ConstructorBots' station authorization or Simulation validation.
 
 When paired, AnyApp is the preferred optional local desktop peer for bounded heavy, non-frame-critical work. It may provide artifact caching/materialization, persistence/indexing, content preparation, larger simulation batches, and supported desktop CPU/GPU computation. MyVR must remain independently launchable and keep hand tracking, immediate interaction, and every XR frame local. ServerApp remains the optional governed remote-compute host. Desktop pairing is deferred until there is a software candidate worth installing.
