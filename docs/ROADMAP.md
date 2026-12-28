@@ -70,7 +70,7 @@ Open Experience 0 by default, render the actual authored Moniker Experience, and
 
 - [x] Enumerate runtime-supported primary-stereo view descriptors and swapchain formats; apply the portable selector.
 - [x] Create separate left/right swapchains and enumerate runtime-owned Vulkan images.
-- [x] Implement per-renderable-frame acquisition/wait of both eye images before either release, guarded by `ImmersiveFrameSubmission` (source-integrated at `d32505c`; exact-head CI pending).
+- [x] Implement per-renderable-frame acquisition/wait of both eye images before either release, guarded by `ImmersiveFrameSubmission` (source-integrated at `d32505c`; included in the exact-head Android build/package pass at `ea7d551`).
 - [x] Require both eye images to be marked rendered after wait and before release before the portable guard permits projection-layer preparation.
 - [ ] Build projection views from runtime-located poses/FOV and acquired image subresources.
 - [ ] Submit the projection layer through `xrEndFrame`.
