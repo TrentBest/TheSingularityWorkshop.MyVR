@@ -1,6 +1,6 @@
 # Host Mycelium: adaptive capability and affordance mapping
 
-**Status:** architecture direction and acceptance contract. This is not an implementation claim.
+**Status:** partially implemented. The portable snapshot contract, deterministic freshness/availability checks, and first Quest Android discovery population are source-integrated and CI-validated. User-controlled export, full permission/revocation reporting, typed host constraints, and shared semantic calibration remain unimplemented.
 
 ## Product idea
 
@@ -125,4 +125,4 @@ The map uses the runtime identifier `openxr.android`; it does not claim a headse
 
 The adapter now retains the exact OpenXR instance-extension names advertised by the active runtime and the exact extension names requested at successful instance creation. The diagnostic surface distinguishes the advertised inventory from the enabled set and reports the hand-tracking extension's enabled state separately. This is runtime-derived inventory, not a claim that every advertised extension is usable by the current Experience.
 
-This is a diagnostic snapshot, not a live authorization service. It does not request permissions, invoke host actions, retain raw joint histories, or authorize Experiences. It currently does not report the physical Vulkan GPU name/driver, Android permission grant state, thermal/performance metrics, or runtime revocation events as typed observations. Those remain explicit follow-up work.
+This remains a diagnostic snapshot, not a live authorization service. It does not request permissions, invoke host actions, retain raw joint histories, or authorize Experiences. The Android status surface is diagnostic text, not an in-headset spatial UI, and there is no user-initiated structured export yet. Android permission grant state, thermal/performance metrics, controller action/profile state, typed resource constraints, and explicit runtime revocation events are not yet represented as observations. The host currently refreshes the map during initialization and when the first active hand sample is seen; continuous lifecycle/capability reconciliation is still required. Physical Quest behavior remains unverified.
