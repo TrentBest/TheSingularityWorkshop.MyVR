@@ -18,6 +18,27 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
+      - name: Check out Visualize source
+        uses: actions/checkout@v4
+        with:
+          repository: TrentBest/TheSingularityWorkshop.Visualize
+          ref: development
+          path: TheSingularityWorkshop.Visualize
+
+      - name: Check out FSM_API for Visualize source build
+        uses: actions/checkout@v4
+        with:
+          repository: TrentBest/FSM_API
+          ref: development
+          path: TheSingularityWorkshop.Visualize/FSM_API
+
+      - name: Check out MicroBundleDomain for Visualize source build
+        uses: actions/checkout@v4
+        with:
+          repository: TrentBest/TheSingularityWorkshop.MicroBundleDomain
+          ref: development
+          path: TheSingularityWorkshop.Visualize/TheSingularityWorkshop.MicroBundleDomain
+
       - name: Set up .NET 10
         uses: actions/setup-dotnet@v4
         with:
