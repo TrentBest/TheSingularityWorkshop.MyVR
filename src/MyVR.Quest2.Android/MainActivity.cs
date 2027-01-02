@@ -96,6 +96,9 @@ public sealed class MainActivity : Activity
     private VkQueue _graphicsQueue;
     private VulkanGpuDevice? _visualizeGpu;
     private readonly object _vulkanQueueSynchronization = new();
+    private byte[] _visualizeVertexShader = Array.Empty<byte>();
+    private byte[] _visualizeFragmentShader = Array.Empty<byte>();
+    private readonly VisualizerWorkloadBytes _questSmokeWorkload = CreateQuestSmokeWorkload();
     private Session _session;
     private XrSpace _appSpace;
     private Swapchain _leftEyeSwapchain;
@@ -566,11 +569,84 @@ public sealed class MainActivity : Activity
             _vulkanQueueSynchronization,
             QueueIndex: 0);
         _visualizeGpu = VulkanGpuDevice.CreateBorrowedAsync(context).GetAwaiter().GetResult();
+        _visualizeVertexShader = ReadAndroidAsset("triangle.vert.spv");
+        _visualizeFragmentShader = ReadAndroidAsset("triangle.frag.spv");
 
         Log.Info(
             LogTag,
             $"Visualize borrowed the OpenXR Vulkan device '{_vulkanDeviceName}' on queue family {_queueFamilyIndex}; host retains Vulkan device and queue ownership.");
     }
+
+    private byte[] ReadAndroidAsset(string assetName)
+    {
+        using var stream = Assets.Open(assetName);
+        using var memory = new MemoryStream();
+        stream.CopyTo(memory);
+        return memory.ToArray();
+    }
+
+    private static VisualizerView CreateVisualizerView(ImmersiveView eye)
+    {
+        var inverseOrientation = Quaternion.Conjugate(eye.Orientation);
+        var view = Matrix4x4.CreateTranslation(-eye.Position) *
+                   Matrix4x4.CreateFromQuaternion(inverseOrientation);
+
+        const float nearPlane = 0.05f;
+        const float farPlane = 100f;
+        var fieldOfView = eye.FieldOfView;
+        var projection = Matrix4x4.CreatePerspectiveOffCenter(
+            MathF.Tan(fieldOfView.AngleLeft) * nearPlane,
+            MathF.Tan(fieldOfView.AngleRight) * nearPlane,
+            MathF.Tan(fieldOfView.AngleDown) * nearPlane,
+            MathF.Tan(fieldOfView.AngleUp) * nearPlane,
+            nearPlane,
+            farPlane);
+        // OpenXR/Vulkan swapchain images use a top-left origin and positive Y down.
+        projection.M22 = -projection.M22;
+
+        return new VisualizerView(eye.Position, view, projection);
+    }
+
+    private static VisualizerWorkloadBytes CreateQuestSmokeWorkload()
+    {
+        var vertices = new byte[3 * VisualizerWorkloadEncoder.VertexStrideBytes];
+        WriteSingle(vertices, 0, -0.42f);
+        WriteSingle(vertices, 4, -0.34f);
+        WriteSingle(vertices, 8, 0f);
+        WriteSingle(vertices, 12, 0.42f);
+        WriteSingle(vertices, 16, -0.34f);
+        WriteSingle(vertices, 20, 0f);
+        WriteSingle(vertices, 24, 0f);
+        WriteSingle(vertices, 28, 0.42f);
+        WriteSingle(vertices, 32, 0f);
+
+        var indices = new byte[3 * sizeof(uint)];
+        BinaryPrimitives.WriteUInt32LittleEndian(indices.AsSpan(0, 4), 0);
+        BinaryPrimitives.WriteUInt32LittleEndian(indices.AsSpan(4, 4), 1);
+        BinaryPrimitives.WriteUInt32LittleEndian(indices.AsSpan(8, 4), 2);
+
+        var instances = new byte[VisualizerWorkloadEncoder.InstanceStrideBytes];
+        var world = Matrix4x4.CreateTranslation(0f, 0f, -2f);
+        var components = new[]
+        {
+            world.M11, world.M12, world.M13, world.M14,
+            world.M21, world.M22, world.M23, world.M24,
+            world.M31, world.M32, world.M33, world.M34,
+            world.M41, world.M42, world.M43, world.M44,
+            0.08f, 0.82f, 1f, 1f
+        };
+        for (var i = 0; i < components.Length; i++)
+        {
+            WriteSingle(instances, i * sizeof(float), components[i]);
+        }
+
+        return new VisualizerWorkloadBytes(vertices, indices, instances);
+    }
+
+    private static void WriteSingle(byte[] destination, int offset, float value) =>
+        BinaryPrimitives.WriteInt32LittleEndian(
+            destination.AsSpan(offset, sizeof(float)),
+            BitConverter.SingleToInt32Bits(value));
 
     private void DisposeVisualizeVulkanAdapter()
     {
