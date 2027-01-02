@@ -24,7 +24,8 @@
     <VisualizeRepositoryRoot Condition="'$(VisualizeRepositoryRoot)' == '' and Exists('$(MSBuildThisFileDirectory)../../../TheSingularityWorkshop.Visualize/src/GPU/Vulkan/TheSingularityWorkshop.Visualize.GPU.Vulkan.csproj')">$(MSBuildThisFileDirectory)../../../TheSingularityWorkshop.Visualize</VisualizeRepositoryRoot>
     <VisualizeRepositoryRoot Condition="'$(VisualizeRepositoryRoot)' == ''">$(MSBuildThisFileDirectory)../../TheSingularityWorkshop.Visualize</VisualizeRepositoryRoot>
     <WorkshopUseRepositorySources>true</WorkshopUseRepositorySources>
-    <WorkshopSourceRoot>$(VisualizeRepositoryRoot)</WorkshopSourceRoot>
+    <WorkshopSourceRoot Condition="'$(WorkshopSourceRoot)' == '' and Exists('$(VisualizeRepositoryRoot)/TheSingularityWorkshop.MicroBundleDomain/TheSingularityWorkshop.MicroBundleDomain.csproj')">$(VisualizeRepositoryRoot)</WorkshopSourceRoot>
+    <WorkshopSourceRoot Condition="'$(WorkshopSourceRoot)' == '' and Exists('$(VisualizeRepositoryRoot)/../TheSingularityWorkshop.MicroBundleDomain/TheSingularityWorkshop.MicroBundleDomain.csproj')">$(VisualizeRepositoryRoot)/..</WorkshopSourceRoot>
   </PropertyGroup>
 
   <ItemGroup>
