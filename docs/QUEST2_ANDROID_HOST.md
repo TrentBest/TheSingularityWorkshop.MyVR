@@ -53,16 +53,16 @@ The device runtime session is independent of Experience identity; canonical Expe
 
 ## Latest exact-head evidence — 2027-01-01
 
-Current MyVR `development` head: [`f5a95b24c022733d5c0ac28cfc5a82733057fc81`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/f5a95b24c022733d5c0ac28cfc5a82733057fc81).
+Latest verified application-source head: [`f5a95b24c022733d5c0ac28cfc5a82733057fc81`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/f5a95b24c022733d5c0ac28cfc5a82733057fc81). The current `development` head `fe780829c177031b03a119d898da48198edae9cc` is a documentation-only follow-up.
 
 - [MyVR CI #53227203192](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/53227203192) — passed; **114/114** MyVR.Core tests passed and the Experiences manifest source-contract job passed.
 - [Quest 2 Android Host #53227203083](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/53227203083) — passed on the exact MyVR head. Produced the signed ARM64 APK `org.thesingularityworkshop.myvr.quest2`. Manifest checks passed for Quest VR/OpenXR categories and Quest 2 device marker. APK checks passed for `lib/arm64-v8a/libopenxr_loader.so`, `assets/triangle.vert.spv`, and `assets/triangle.frag.spv`.
 - [Sith Policy #53227203081](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/53227203081) — passed.
-- [MyVR GitHub Pages #53227203387](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/53227203387) — queued at the time of this checkpoint.
+- [MyVR GitHub Pages #53227203387](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/53227203387) — validation, artifact packaging, and deployment passed.
 
 APK artifact: `myvr-quest2-android-arm64-apk`, artifact ID `18436902781`, expires 2027-01-09. SHA-256 of the extracted signed APK: `e4f407c4e429e060f86a90a877be7d0e48b0bed2ec623c78382439ca9dad7e49`.
 
-The Android workflow checked out Visualize source commit [`6bd1420e0b46b7317113f42b937586ef11a443d5`](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/commit/6bd1420e0b46b7317113f42b937586ef11a443d5), plus FSM_API commit `9d39eb4dc7605ff82dcfee31c34d7f0d0a5c3651` and the MicroBundleDomain `development` source. The Visualize production project compiled as part of the Android build. Visualize's own full test suite is separately queued on its newer development head after a test-only reflection fix; Observer and Capsule Clinic proofs passed on that head. Its four-branch Sith Policy failure is unchanged; no branch was altered.
+The Android workflow checked out Visualize source commit [`6bd1420e0b46b7317113f42b937586ef11a443d5`](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/commit/6bd1420e0b46b7317113f42b937586ef11a443d5), plus FSM_API commit `9d39eb4dc7605ff82dcfee31c34d7f0d0a5c3651` and the MicroBundleDomain `development` source. The Visualize production project compiled as part of the Android build. Visualize's newer development head [`d955165a`](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/commit/d955165a) then passed 318/318 tests, the GUI/SVG integration test, Vulkan software-transfer proof, Drone Construction frame proof, Observer-driven Renderer proof, and Capsule Clinic proof. Visualize Sith Policy still fails because its repository has four branches; no branch was altered.
 
 No branch was deleted, merged, or rewritten. NuGet remains frozen. These results prove exact-head source compilation, portable tests, Android packaging, and APK contents—not physical Quest runtime compatibility or visible headset output.
 ## Path to the first visible Experience
