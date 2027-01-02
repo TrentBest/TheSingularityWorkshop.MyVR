@@ -27,6 +27,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <AndroidAsset Include="Assets/triangle.vert.spv" />
+    <AndroidAsset Include="Assets/triangle.frag.spv" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../MyVR.Core/MyVR.Core.csproj" />
     <ProjectReference Include="$(VisualizeRepositoryRoot)/src/GPU/Vulkan/TheSingularityWorkshop.Visualize.GPU.Vulkan.csproj" />
     <PackageReference Include="Silk.NET.OpenXR" Version="2.23.0" />
