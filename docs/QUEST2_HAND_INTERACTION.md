@@ -1,6 +1,6 @@
 # Quest 2 hand-first interaction and ConstructorBots vertical slice
 
-**Status:** native OpenXR hand-tracking acquisition is implemented in the Android host and portable observations are published by MyVR.Core. Exact-head Android/CI validation passes; live Quest runtime acquisition, visible hand rendering, semantic interaction, and physical-headset play remain unverified.
+**Status (2027-01-01):** native OpenXR hand-tracking acquisition and the Visualize-backed two-eye smoke projection path are source-integrated. Exact-head MyVR CI and signed ARM64 APK build pass. Physical Quest 2 runtime/pixel confirmation, live hand-joint acquisition, visible hand rendering, and semantic interaction remain unverified or incomplete.
 
 ## Product requirement
 
@@ -54,9 +54,13 @@ ServerApp remains the optional governed remote-compute manifestation. AnyApp is 
 
 ## Current implementation checkpoint
 
-The Android host now resolves the native `XR_EXT_hand_tracking` entry points, creates session-owned left/right trackers, samples the 26-joint set at the predicted display time in the same app space as the stereo views, and publishes SDK-neutral `HandJointObservation` / `SpatialPoseObservation` values. Runtime validity/tracked flags map to explicit `Tracked`, `NotTracked`, and `Lost` states; inactive or unavailable hands publish loss rather than stale poses. Trackers are torn down before their owning OpenXR session resources. OpenXR does not expose a numeric confidence value in this extension, so the host's confidence is a state mapping, not a measured probability.
+The Android host source resolves the native `XR_EXT_hand_tracking` entry points, creates session-owned left/right trackers, samples the 26-joint set at the predicted display time in the same app space as the stereo views, and publishes SDK-neutral `HandJointObservation` / `SpatialPoseObservation` values. Runtime validity/tracked flags map to explicit `Tracked`, `NotTracked`, and `Lost` states; inactive or unavailable hands publish loss rather than stale poses. Trackers are torn down before their owning OpenXR session resources. OpenXR does not expose a numeric confidence value in this extension, so the host's confidence is a state mapping, not a measured probability.
 
-The latest exact-head `development` checkpoint passed MyVR CI #451, Quest 2 Android Host #399, Sith Policy #347, and Pages #113. This proves source/build/package/workflow contracts only. The current host still lacks a completed Vulkan scene draw and non-empty stereo projection submission, and the portable observations are not yet connected to shared Gestures/FSM_UserIO semantic interaction. No physical Quest 2 runtime test has been recorded.
+The Visualize-backed stereo rendering path is now source-integrated: MyVR borrows the OpenXR-negotiated Vulkan device/queue, maintains per-eye image leases, renders a shared world-space smoke triangle into both runtime color images with Visualize-owned depth attachments, waits for both fences, releases the images, and submits a two-view projection layer. This is only a rendering smoke test; it is not the ConstructorBots Worksite or visible hand rendering.
+
+Latest verified MyVR application-source checkpoint `f5a95b24` passed MyVR CI #53227203192 (**114/114** tests), Quest 2 Android Host #53227203083 (signed ARM64 APK; Quest/OpenXR manifest, OpenXR loader, and both Visualize shader assets verified), Sith Policy #53227203081, and Pages #53227203387. The APK is a source/build/package proof only. Visualize development head `d955165a` passed 318/318 tests, GUI/SVG integration, Vulkan software-transfer, Drone Construction frame, Observer-driven Renderer, and Capsule Clinic proofs. No physical Quest 2 runtime test has been recorded.
+
+The remaining hand-first gates are physical confirmation that the runtime exposes the negotiated hand-tracking capability, live hand-joint acquisition, visible hand representation through Renderer/Visualize, shared Gestures/FSM_UserIO semantic interaction, and the actual ConstructorBots Worksite/dispatch loop. The portable observations are not yet connected to the shared semantic interaction boundary.
 
 ## Evidence gates
 
