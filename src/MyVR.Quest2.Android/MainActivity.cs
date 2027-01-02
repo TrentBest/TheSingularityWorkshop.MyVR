@@ -106,6 +106,7 @@ public sealed class MainActivity : Activity
     private bool _hasLeftEyeSwapchain;
     private bool _hasRightEyeSwapchain;
     private bool _swapchainImageLifecycleObserved;
+    private bool _projectionLayerObserved;
     private SwapchainImageVulkan2KHR[] _leftEyeSwapchainImages = Array.Empty<SwapchainImageVulkan2KHR>();
     private SwapchainImageVulkan2KHR[] _rightEyeSwapchainImages = Array.Empty<SwapchainImageVulkan2KHR>();
     private object? _leftSwapchainGeneration;
@@ -1496,6 +1497,7 @@ public sealed class MainActivity : Activity
             frameState.PredictedDisplayTime,
             shouldRender);
         frame.Begin();
+        var projectionLayerPrepared = false;
 
         try
         {
@@ -1566,9 +1568,35 @@ public sealed class MainActivity : Activity
 
                             if (!sessionLossPending && leftImageAcquired && rightImageAcquired)
                             {
-                                // Renderer/Visualize draw work belongs here, while
-                                // both waited images are still acquired. Do not mark
-                                // either eye rendered until GPU completion is real.
+                                var leftTarget = GetOrCreateVisualizeTarget(0, leftImageIndex);
+                                var leftCompletion = _visualizeGpu!.RenderBorrowedAsync(
+                                    leftTarget.Color,
+                                    leftTarget.Depth,
+                                    _questSmokeWorkload,
+                                    _visualizeVertexShader,
+                                    _visualizeFragmentShader,
+                                    CreateVisualizerView(leftView)).GetAwaiter().GetResult();
+                                if (!ReferenceEquals(leftCompletion.SwapchainGeneration, _leftSwapchainGeneration) ||
+                                    leftCompletion.ImageIndex != leftImageIndex)
+                                {
+                                    throw new InvalidOperationException("Visualize completed a different left-eye swapchain image than the host acquired.");
+                                }
+                                frame.MarkSwapchainImageRendered(0);
+
+                                var rightTarget = GetOrCreateVisualizeTarget(1, rightImageIndex);
+                                var rightCompletion = _visualizeGpu.RenderBorrowedAsync(
+                                    rightTarget.Color,
+                                    rightTarget.Depth,
+                                    _questSmokeWorkload,
+                                    _visualizeVertexShader,
+                                    _visualizeFragmentShader,
+                                    CreateVisualizerView(rightView)).GetAwaiter().GetResult();
+                                if (!ReferenceEquals(rightCompletion.SwapchainGeneration, _rightSwapchainGeneration) ||
+                                    rightCompletion.ImageIndex != rightImageIndex)
+                                {
+                                    throw new InvalidOperationException("Visualize completed a different right-eye swapchain image than the host acquired.");
+                                }
+                                frame.MarkSwapchainImageRendered(1);
                             }
                         }
                         finally
@@ -1591,6 +1619,18 @@ public sealed class MainActivity : Activity
                             }
                         }
 
+                        if (!sessionLossPending &&
+                            leftImageAcquired && rightImageAcquired &&
+                            frame.GetAcquiredImageIndex(0) == leftImageIndex &&
+                            frame.GetAcquiredImageIndex(1) == rightImageIndex &&
+                            _visualizeGpu is not null)
+                        {
+                            // Projection preparation is legal only after both completed
+                            // eye draws have been released from their matching swapchains.
+                            frame.PrepareProjectionLayer();
+                            projectionLayerPrepared = true;
+                        }
+
                         if (!sessionLossPending && leftImageAcquired && rightImageAcquired && !_swapchainImageLifecycleObserved)
                         {
                             _swapchainImageLifecycleObserved = true;
@@ -1603,9 +1643,16 @@ public sealed class MainActivity : Activity
                     }
                 }
 
-                // No Vulkan draw or projection layer is submitted yet. Abort is
-                // valid only after every image acquired in this frame was released.
-                frame.Abort();
+                if (projectionLayerPrepared)
+                {
+                    frame.Complete();
+                }
+                else
+                {
+                    // No complete stereo render was produced. Abort is valid only
+                    // after every image acquired in this frame was released.
+                    frame.Abort();
+                }
             }
             else
             {
@@ -1634,7 +1681,9 @@ public sealed class MainActivity : Activity
             throw;
         }
 
-        var endResult = SubmitEmptyFrame(frame.PredictedDisplayTime);
+        var endResult = projectionLayerPrepared
+            ? SubmitProjectionFrame(frame)
+            : SubmitEmptyFrame(frame.PredictedDisplayTime);
         if (endResult != XrResult.SessionLossPending)
         {
             EnsureSuccess(endResult, "xrEndFrame");
@@ -1908,6 +1957,79 @@ public sealed class MainActivity : Activity
         };
 
         return _openXr.EndFrame(_session, &endInfo);
+    }
+
+    private unsafe XrResult SubmitProjectionFrame(ImmersiveFrameSubmission frame)
+    {
+        if (_openXr is null || !_hasSession || !_hasAppSpace)
+        {
+            throw new InvalidOperationException("The OpenXR session and app space are required for projection submission.");
+        }
+
+        if (!frame.ProjectionLayerPrepared || !frame.HasStereoViews)
+        {
+            throw new InvalidOperationException("A complete rendered stereo frame is required before projection submission.");
+        }
+
+        var left = frame.LeftView;
+        var right = frame.RightView;
+        var projectionViews = stackalloc CompositionLayerProjectionView[2];
+        projectionViews[0] = CreateProjectionView(left, _leftEyeSwapchain);
+        projectionViews[1] = CreateProjectionView(right, _rightEyeSwapchain);
+
+        var projectionLayer = new CompositionLayerProjection
+        {
+            Type = StructureType.TypeCompositionLayerProjection,
+            Space = _appSpace,
+            ViewCount = 2,
+            Views = projectionViews
+        };
+        CompositionLayerBaseHeader* layerHeader = (CompositionLayerBaseHeader*)&projectionLayer;
+        var endInfo = new FrameEndInfo
+        {
+            Type = StructureType.FrameEndInfo,
+            DisplayTime = frame.PredictedDisplayTime,
+            EnvironmentBlendMode = EnvironmentBlendMode.Opaque,
+            LayerCount = 1,
+            Layers = &layerHeader
+        };
+
+        var result = _openXr.EndFrame(_session, &endInfo);
+        if (result == XrResult.Success && !_projectionLayerObserved)
+        {
+            _projectionLayerObserved = true;
+            SetStatus(
+                "Visualize rendered both OpenXR eye images and MyVR submitted a stereo projection layer. " +
+                "This is the first visible GPU scene proof; next is replacing the smoke triangle with the canonical Workshop/Foundry workload.");
+            Log.Info(LogTag, "First Visualize-backed stereo projection layer submitted.");
+        }
+
+        return result;
+    }
+
+    private CompositionLayerProjectionView CreateProjectionView(ImmersiveView view, Swapchain swapchain)
+    {
+        var pose = new Posef(
+            new Quaternionf(view.Orientation.X, view.Orientation.Y, view.Orientation.Z, view.Orientation.W),
+            new Vector3f(view.Position.X, view.Position.Y, view.Position.Z));
+        var fov = new Fovf(
+            view.FieldOfView.AngleLeft,
+            view.FieldOfView.AngleRight,
+            view.FieldOfView.AngleUp,
+            view.FieldOfView.AngleDown);
+        var subImage = new SwapchainSubImage(
+            swapchain,
+            new Rect2Di(
+                new Offset2Di(0, 0),
+                new Extent2Di(
+                    checked((int)_swapchainSelection.Width),
+                    checked((int)_swapchainSelection.Height))),
+            0);
+
+        return new CompositionLayerProjectionView(
+            pose: pose,
+            fov: fov,
+            subImage: subImage);
     }
 
     private unsafe bool TryLocateStereoViews(
