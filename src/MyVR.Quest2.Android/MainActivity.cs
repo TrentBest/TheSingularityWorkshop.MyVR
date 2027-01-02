@@ -1614,14 +1614,14 @@ public sealed class MainActivity : Activity
                             {
                                 if (rightImageAcquired)
                                 {
-                                    ReleaseSwapchainImage(ref frame, 1, _rightEyeSwapchain);
+                                    sessionLossPending |= ReleaseSwapchainImage(ref frame, 1, _rightEyeSwapchain);
                                 }
                             }
                             finally
                             {
                                 if (leftImageAcquired)
                                 {
-                                    ReleaseSwapchainImage(ref frame, 0, _leftEyeSwapchain);
+                                    sessionLossPending |= ReleaseSwapchainImage(ref frame, 0, _leftEyeSwapchain);
                                 }
                             }
                         }
@@ -1810,7 +1810,7 @@ public sealed class MainActivity : Activity
         }
     }
 
-    private unsafe void ReleaseSwapchainImage(
+    private unsafe bool ReleaseSwapchainImage(
         ref ImmersiveFrameSubmission frame,
         int eyeIndex,
         Swapchain swapchain)
@@ -1825,11 +1825,12 @@ public sealed class MainActivity : Activity
         var releaseResult = _openXr.ReleaseSwapchainImage(
             swapchain,
             &releaseInfo);
-        EnsureSuccessOrSessionLossPending(
+        var sessionLossPending = EnsureSuccessOrSessionLossPending(
             releaseResult,
             $"xrReleaseSwapchainImage(eye {eyeIndex})");
         GetImageLease(eyeIndex, frame.GetAcquiredImageIndex(eyeIndex)).MarkReleased();
         frame.ReleaseSwapchainImage(eyeIndex);
+        return sessionLossPending;
     }
 
     private OpenXrImageLease GetImageLease(int eyeIndex, uint imageIndex)
