@@ -1,4 +1,6 @@
 using System.Runtime.InteropServices;
+using System.Buffers.Binary;
+using System.Numerics;
 using System.Collections.Concurrent;
 using System.Text;
 using Android.App;
@@ -31,7 +33,14 @@ using VkQueueFlags = Silk.NET.Vulkan.QueueFlags;
 using VkResult = Silk.NET.Vulkan.Result;
 using VkFormat = Silk.NET.Vulkan.Format;
 using TheSingularityWorkshop.MyVR;
+using TheSingularityWorkshop.Visualize;
+using TheSingularityWorkshop.Visualize.GPU;
 using TheSingularityWorkshop.Visualize.GPU.Vulkan;
+using VkImage = Silk.NET.Vulkan.Image;
+using VkExtent2D = Silk.NET.Vulkan.Extent2D;
+using VkImageAspectFlags = Silk.NET.Vulkan.ImageAspectFlags;
+using VkImageUsageFlags = Silk.NET.Vulkan.ImageUsageFlags;
+using VkImageLayout = Silk.NET.Vulkan.ImageLayout;
 
 namespace MyVR.Quest2.Android;
 
@@ -96,6 +105,14 @@ public sealed class MainActivity : Activity
     private bool _swapchainImageLifecycleObserved;
     private SwapchainImageVulkan2KHR[] _leftEyeSwapchainImages = Array.Empty<SwapchainImageVulkan2KHR>();
     private SwapchainImageVulkan2KHR[] _rightEyeSwapchainImages = Array.Empty<SwapchainImageVulkan2KHR>();
+    private object? _leftSwapchainGeneration;
+    private object? _rightSwapchainGeneration;
+    private OpenXrImageLease[] _leftImageLeases = [];
+    private OpenXrImageLease[] _rightImageLeases = [];
+    private VulkanBorrowedImageView?[] _leftVisualizeImageViews = [];
+    private VulkanBorrowedImageView?[] _rightVisualizeImageViews = [];
+    private VulkanBorrowedDepthAttachment?[] _leftVisualizeDepthAttachments = [];
+    private VulkanBorrowedDepthAttachment?[] _rightVisualizeDepthAttachments = [];
     private ImmersiveSwapchainSelection _swapchainSelection;
     private uint _queueFamilyIndex;
     private bool _hasAppSpace;
@@ -763,13 +780,25 @@ public sealed class MainActivity : Activity
                 $"The runtime changed eye {eyeIndex}'s swapchain image count during enumeration.");
         }
 
+        var generation = new object();
+        var leases = Enumerable.Range(0, images.Length)
+            .Select(index => new OpenXrImageLease(generation, checked((uint)index)))
+            .ToArray();
         if (eyeIndex == 0)
         {
             _leftEyeSwapchainImages = images;
+            _leftSwapchainGeneration = generation;
+            _leftImageLeases = leases;
+            _leftVisualizeImageViews = new VulkanBorrowedImageView?[images.Length];
+            _leftVisualizeDepthAttachments = new VulkanBorrowedDepthAttachment?[images.Length];
         }
         else
         {
             _rightEyeSwapchainImages = images;
+            _rightSwapchainGeneration = generation;
+            _rightImageLeases = leases;
+            _rightVisualizeImageViews = new VulkanBorrowedImageView?[images.Length];
+            _rightVisualizeDepthAttachments = new VulkanBorrowedDepthAttachment?[images.Length];
         }
     }
 
@@ -1576,6 +1605,8 @@ public sealed class MainActivity : Activity
         // frame guard requires cleanup even if the runtime returns a bad index.
         frame.AcquireSwapchainImage(eyeIndex, imageIndex);
         var imageIndexOutOfRange = imageIndex >= (uint)imageCount;
+        var imageLease = imageIndexOutOfRange ? null : GetImageLease(eyeIndex, imageIndex);
+        imageLease?.MarkAcquired();
 
         try
         {
@@ -1589,6 +1620,7 @@ public sealed class MainActivity : Activity
                 waitResult,
                 $"xrWaitSwapchainImage(eye {eyeIndex})");
             frame.WaitSwapchainImage(eyeIndex);
+            imageLease?.MarkWaited();
 
             if (imageIndexOutOfRange)
             {
@@ -1600,6 +1632,7 @@ public sealed class MainActivity : Activity
         }
         catch
         {
+            imageLease?.Invalidate();
             // Acquisition succeeded but waiting/validation failed. Best-effort
             // native release prevents this exceptional path from pinning an
             // image; the frame is ended empty by the outer failure handler.
@@ -1649,7 +1682,125 @@ public sealed class MainActivity : Activity
         EnsureSuccessOrSessionLossPending(
             releaseResult,
             $"xrReleaseSwapchainImage(eye {eyeIndex})");
+        GetImageLease(eyeIndex, frame.GetAcquiredImageIndex(eyeIndex)).MarkReleased();
         frame.ReleaseSwapchainImage(eyeIndex);
+    }
+
+    private OpenXrImageLease GetImageLease(int eyeIndex, uint imageIndex)
+    {
+        var leases = eyeIndex switch
+        {
+            0 => _leftImageLeases,
+            1 => _rightImageLeases,
+            _ => throw new ArgumentOutOfRangeException(nameof(eyeIndex))
+        };
+        if (imageIndex >= (uint)leases.Length)
+        {
+            throw new ArgumentOutOfRangeException(nameof(imageIndex));
+        }
+
+        return leases[checked((int)imageIndex)];
+    }
+
+    private (VulkanBorrowedImageView Color, VulkanBorrowedDepthAttachment Depth) GetOrCreateVisualizeTarget(
+        int eyeIndex,
+        uint imageIndex)
+    {
+        if (_visualizeGpu is null)
+        {
+            throw new InvalidOperationException("The Visualize Vulkan adapter is unavailable.");
+        }
+
+        var generation = eyeIndex switch
+        {
+            0 => _leftSwapchainGeneration,
+            1 => _rightSwapchainGeneration,
+            _ => throw new ArgumentOutOfRangeException(nameof(eyeIndex))
+        } ?? throw new InvalidOperationException($"Eye {eyeIndex} has no active swapchain generation.");
+        var views = eyeIndex == 0 ? _leftVisualizeImageViews : _rightVisualizeImageViews;
+        var depths = eyeIndex == 0 ? _leftVisualizeDepthAttachments : _rightVisualizeDepthAttachments;
+        var images = eyeIndex == 0 ? _leftEyeSwapchainImages : _rightEyeSwapchainImages;
+        if (imageIndex >= (uint)images.Length)
+        {
+            throw new ArgumentOutOfRangeException(nameof(imageIndex));
+        }
+
+        var slot = checked((int)imageIndex);
+        var colorView = views[slot];
+        if (colorView is null)
+        {
+            var runtimeImage = images[slot].Image;
+            var image = new VkImage { Handle = unchecked((ulong)runtimeImage.Handle) };
+            var target = new VulkanBorrowedImageTarget(
+                image,
+                (VkFormat)_swapchainSelection.FormatId,
+                new VkExtent2D(_swapchainSelection.Width, _swapchainSelection.Height),
+                VkImageAspectFlags.ColorBit,
+                0,
+                1,
+                0,
+                1,
+                generation,
+                imageIndex,
+                GetImageLease(eyeIndex, imageIndex),
+                _queueFamilyIndex,
+                VkImageLayout.ColorAttachmentOptimal)
+            {
+                DeclaredUsage = VkImageUsageFlags.ColorAttachmentBit
+            };
+            colorView = _visualizeGpu.CreateBorrowedImageView(target);
+            views[slot] = colorView;
+        }
+
+        var depthAttachment = depths[slot];
+        if (depthAttachment is null)
+        {
+            depthAttachment = _visualizeGpu.CreateBorrowedDepthAttachment(colorView);
+            depths[slot] = depthAttachment;
+        }
+
+        return (colorView, depthAttachment);
+    }
+
+    private void RetireVisualizeSwapchainGeneration(int eyeIndex)
+    {
+        var generation = eyeIndex switch
+        {
+            0 => _leftSwapchainGeneration,
+            1 => _rightSwapchainGeneration,
+            _ => throw new ArgumentOutOfRangeException(nameof(eyeIndex))
+        };
+        if (generation is null)
+        {
+            return;
+        }
+
+        if (_visualizeGpu is not null)
+        {
+            // Every RenderBorrowedAsync call waits its completion fence before returning.
+            _visualizeGpu.DisposeBorrowedDepthAttachments(generation);
+        }
+
+        var views = eyeIndex == 0 ? _leftVisualizeImageViews : _rightVisualizeImageViews;
+        foreach (var view in views)
+        {
+            view?.Dispose();
+        }
+
+        if (eyeIndex == 0)
+        {
+            _leftSwapchainGeneration = null;
+            _leftImageLeases = [];
+            _leftVisualizeImageViews = [];
+            _leftVisualizeDepthAttachments = [];
+        }
+        else
+        {
+            _rightSwapchainGeneration = null;
+            _rightImageLeases = [];
+            _rightVisualizeImageViews = [];
+            _rightVisualizeDepthAttachments = [];
+        }
     }
 
     private unsafe XrResult SubmitEmptyFrame(long displayTime)
