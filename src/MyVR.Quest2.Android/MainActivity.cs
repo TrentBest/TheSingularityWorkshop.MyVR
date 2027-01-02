@@ -2008,7 +2008,7 @@ public sealed class MainActivity : Activity
             _projectionLayerObserved = true;
             SetStatus(
                 "Visualize rendered both OpenXR eye images and MyVR submitted a stereo projection layer. " +
-                "This is the first visible GPU scene proof; next is replacing the smoke triangle with the canonical Workshop/Foundry workload.");
+                "This is the first accepted GPU-backed stereo projection layer; confirm actual pixels on the headset before replacing the smoke triangle with the canonical Workshop/Foundry workload.");
             Log.Info(LogTag, "First Visualize-backed stereo projection layer submitted.");
         }
 
