@@ -1874,8 +1874,7 @@ public sealed class MainActivity : Activity
         var colorView = views[slot];
         if (colorView is null)
         {
-            var runtimeImage = images[slot].Image;
-            var image = new VkImage { Handle = unchecked((ulong)runtimeImage.Handle) };
+            var image = new VkImage { Handle = images[slot].Image };
             var target = new VulkanBorrowedImageTarget(
                 image,
                 (VkFormat)_swapchainSelection.FormatId,
