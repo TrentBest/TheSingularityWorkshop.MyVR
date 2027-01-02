@@ -48,7 +48,7 @@ The portable core includes `ImmersiveViewConfiguration` and `ImmersiveSwapchainS
 
 <badge>Pending</badge> Canonical Experience artifact resolution, default Experience 0 selection, and Moniker → Workshop Experience transition.
 
-The host's frame loop is not a scene renderer, and an empty `xrEndFrame` is not visual presentation.
+A non-empty stereo projection path is now source-integrated: Visualize borrows the OpenXR-negotiated Vulkan device, renders a small per-eye smoke triangle into the acquired runtime images, and MyVR submits the matching projection layer only after both render fences complete. This source path is awaiting exact-head Android CI and physical Quest 2 confirmation; until those pass, it is not a verified headset presentation.
 
 ## Core lifecycle bridge status
 
@@ -78,13 +78,23 @@ The native OpenXR hand-tracking acquisition path is source-integrated and covere
 ## Path to the first visible Experience
 
 1. Native primary-stereo view/format enumeration, common selection, separate left/right swapchain creation, Vulkan image enumeration, and a two-eye acquire/wait window before release are source-integrated at `d32505c`; exact-head CI evidence is pending.
-2. Build the Vulkan presentation path against the OpenXR-negotiated device and OpenXR-owned swapchain images. Construct projection views from the located poses/FOV and acquired image subresources; submit a non-empty projection layer only after both eye images have completed GPU rendering and have been released correctly.
-3. Integrate Renderer draw intent with Visualize resource resolution and prove borrowed-context ownership, image-layout transitions, queue synchronization, resource lifetime, and per-eye completion.
-4. Resolve canonical Experience 0 and the distinct Workshop Experience through Experiences identity/artifact contracts; implement the explicit transition.
-5. Add asset/shader packaging checks and a desktop/headless harness for the maximum testable rendering path.
-6. Verify deterministic and exact-head CI gates; leave physical Quest compatibility and visual confirmation as the final owner-device gate.
+2. Source-integrate the Visualize Vulkan adapter into the Android host without NuGet publication: CI checks out the Visualize, FSM_API, and MicroBundleDomain source dependencies. MyVR supplies its OpenXR Vulkan handles and one shared queue-synchronization gate.
+3. For each eye image, maintain a generation/index-specific acquisition lease, create a Visualize-owned image view and matching depth attachment, render the smoke workload, wait for the Visualize fence, then release the image and submit the two projection views.
+4. Validate shader asset packaging, Android ARM64 build, exact-head CI, runtime behavior, and actual Quest 2 pixels. The smoke triangle is only a pipeline proof; it is not a canonical Experience or the Foundry scene.
+5. Replace the smoke workload with Renderer-produced draw intent and canonical Experience identity/artifact resolution through Experiences. Preserve MyVR's ownership of frame pacing, swapchains, and projection submission.
+6. Add tracked-hand presentation and the ConstructorBots Foundry interaction loop; keep physical Quest compatibility and visual confirmation as explicit owner-device gates.
 
 No emulator or CI workflow can guarantee physical Quest 2 compatibility. Do not request headset setup until the software path can show the Workshop Moniker rather than the diagnostic bootstrap screen.
+
+## Visualize stereo smoke path — source integration in progress
+
+The Android host now has a source dependency on `TheSingularityWorkshop.Visualize.GPU.Vulkan`. Its build workflow checks out Visualize plus the FSM_API and MicroBundleDomain source dependencies; no NuGet package is published or consumed for this bridge.
+
+The host passes the Vulkan instance, runtime-selected physical device, logical device, graphics queue, queue family, and one shared synchronization gate into `VulkanBorrowedDeviceContext`. For each OpenXR swapchain generation and image index, it maintains an acquisition lease, creates a Visualize-owned image view and depth attachment, and disposes those Visualize-owned resources before the host destroys the corresponding swapchain.
+
+The first visible candidate is a bright triangle positioned two metres in front of each located eye. The Android workflow compiles the existing Visualize triangle shaders into APK assets. MyVR renders both eyes through `RenderBorrowedAsync`, waits for its completion result, releases both images, and constructs the projection views from the exact `xrLocateViews` poses and FOVs.
+
+**Verification status:** this is code now present on `development`, not yet a successful Android build, live OpenXR run, or Quest 2 pixel proof. CI is pending. Do not treat the smoke triangle as the canonical Workshop/Foundry scene. The next acceptance checkpoint is the signed ARM64 APK plus a physical headset observation showing the triangle remains stable as the user moves their head.
 
 ## Owner-directed next playable milestone — ConstructorBots, hand-first
 
