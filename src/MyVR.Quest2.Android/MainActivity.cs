@@ -98,6 +98,7 @@ public sealed class MainActivity : Activity
     private readonly object _vulkanQueueSynchronization = new();
     private byte[] _visualizeVertexShader = Array.Empty<byte>();
     private byte[] _visualizeFragmentShader = Array.Empty<byte>();
+    private VisualizerWorkloadBytes? _questSmokeWorkload;
     private Session _session;
     private XrSpace _appSpace;
     private Swapchain _leftEyeSwapchain;
@@ -607,7 +608,7 @@ public sealed class MainActivity : Activity
         return new VisualizerView(eye.Position, view, projection);
     }
 
-    private static VisualizerWorkloadBytes CreateQuestSmokeWorkload(ImmersiveView eye)
+    private static VisualizerWorkloadBytes CreateQuestSmokeWorkload(ImmersiveView leftEye, ImmersiveView rightEye)
     {
         var vertices = new byte[3 * VisualizerWorkloadEncoder.VertexStrideBytes];
         WriteSingle(vertices, 0, -0.42f);
@@ -626,8 +627,12 @@ public sealed class MainActivity : Activity
         BinaryPrimitives.WriteUInt32LittleEndian(indices.AsSpan(8, 4), 2);
 
         var instances = new byte[VisualizerWorkloadEncoder.InstanceStrideBytes];
-        var pointInFrontOfEye = eye.Position + Vector3.Transform(new Vector3(0f, 0f, -2f), eye.Orientation);
-        var world = Matrix4x4.CreateTranslation(pointInFrontOfEye);
+        // Anchor one shared object in app space from the first located stereo pose.
+        // Both eyes consume the same world transform, so the headset sees real stereo disparity.
+        var centerPosition = (leftEye.Position + rightEye.Position) * 0.5f;
+        var centerOrientation = Quaternion.Slerp(leftEye.Orientation, rightEye.Orientation, 0.5f);
+        var pointInFrontOfEyes = centerPosition + Vector3.Transform(new Vector3(0f, 0f, -2f), centerOrientation);
+        var world = Matrix4x4.CreateTranslation(pointInFrontOfEyes);
         var components = new[]
         {
             world.M11, world.M12, world.M13, world.M14,
@@ -1568,11 +1573,12 @@ public sealed class MainActivity : Activity
 
                             if (!sessionLossPending && leftImageAcquired && rightImageAcquired)
                             {
+                                var smokeWorkload = _questSmokeWorkload ??= CreateQuestSmokeWorkload(leftView, rightView);
                                 var leftTarget = GetOrCreateVisualizeTarget(0, leftImageIndex);
                                 var leftCompletion = _visualizeGpu!.RenderBorrowedAsync(
                                     leftTarget.Color,
                                     leftTarget.Depth,
-                                    CreateQuestSmokeWorkload(leftView),
+                                    smokeWorkload,
                                     _visualizeVertexShader,
                                     _visualizeFragmentShader,
                                     CreateVisualizerView(leftView)).GetAwaiter().GetResult();
@@ -1587,7 +1593,7 @@ public sealed class MainActivity : Activity
                                 var rightCompletion = _visualizeGpu.RenderBorrowedAsync(
                                     rightTarget.Color,
                                     rightTarget.Depth,
-                                    CreateQuestSmokeWorkload(rightView),
+                                    smokeWorkload,
                                     _visualizeVertexShader,
                                     _visualizeFragmentShader,
                                     CreateVisualizerView(rightView)).GetAwaiter().GetResult();
