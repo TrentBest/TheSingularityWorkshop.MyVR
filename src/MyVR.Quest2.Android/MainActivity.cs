@@ -962,7 +962,7 @@ public sealed class MainActivity : Activity
             _handJointsObserved = true;
             SetStatus(
                 $"Native OpenXR hand tracking is active: {activeHands} hand(s), {validJointCount} valid joints sampled at predicted display time. " +
-                "Visible hand rendering, semantic interaction, and projection-layer submission remain pending.");
+                "Visible hand rendering and semantic interaction remain pending; the stereo projection path is validated independently.");
             RefreshHostCapabilityMap();
             SetStatus(FormatHostCapabilityMap());
             Log.Info(
