@@ -83,12 +83,14 @@ Once ADB reports the headset as \`device\`, download the signed \`myvr-quest2-an
 
 \`\`\`powershell
 adb install -r .\MyVR-Quest2-ARM64-Signed.apk
-adb shell monkey -p org.thesingularityworkshop.myvr.quest2 1
 adb logcat -c
+# In this terminal, start the log stream before launching:
 adb logcat -v time
+# In a second PowerShell window, launch the app:
+adb shell monkey -p org.thesingularityworkshop.myvr.quest2 1
 \`\`\`
 
-Start logcat before launching if you want a clean startup trace. Stop logcat with Ctrl+C. To capture only likely relevant lines after launch:
+Keep the first terminal streaming logcat while you launch from the second terminal. Stop logcat with Ctrl+C. To capture only likely relevant lines after launch:
 
 \`\`\`powershell
 adb logcat -d -v time | Select-String -Pattern 'MyVR|OpenXR|Vulkan|AndroidRuntime|FATAL|XR_ERROR'
