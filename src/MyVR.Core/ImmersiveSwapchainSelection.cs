@@ -104,8 +104,8 @@ public readonly record struct ImmersiveSwapchainSelection
     }
 
     /// <summary>
-    /// Selects a common two-layer primary-stereo configuration from runtime-reported
-    /// eye limits and formats. Preferred formats are considered in caller-supplied order.
+    /// Selects a common two-eye primary-stereo configuration using separate single-layer swapchains
+    /// from runtime-reported eye limits and formats. Preferred formats are considered in caller-supplied order.
     /// </summary>
     public static ImmersiveSwapchainSelection SelectPrimaryStereo(
         IReadOnlyList<ImmersiveViewConfiguration> views,
