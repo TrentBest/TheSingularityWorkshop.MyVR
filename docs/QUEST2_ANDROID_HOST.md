@@ -68,9 +68,9 @@ No branch was deleted, merged, or rewritten. NuGet remains frozen. These results
 ## Path to the first visible Experience
 
 1. Install the signed ARM64 APK on Quest 2 and confirm the smoke triangle appears in both eyes and remains anchored in world space during head movement. Capture the first physical runtime/log evidence.
-2. Replace the diagnostic workload with Renderer-produced draw intent while preserving Experiences as the authority for canonical identity, authored semantics, and shared state. Do not add a local MyVR Experience resolver or fake canonical IDs.
+2. Replace the diagnostic workload with Renderer-produced draw intent while preserving Experiences as the authority for canonical identity, authored semantics, and shared state. [Experiences #74](https://github.com/TrentBest/TheSingularityWorkshop.Experiences/issues/74) remains the publication-identity gate; do not add a local MyVR resolver or fake canonical IDs.
 3. Add visible tracked-hand presentation and verify tracking/focus/session loss releases held interactions. Keep shared Gestures/FSM_UserIO semantics in their owning repositories.
-4. Resolve the canonical Workshop Moniker and the Foundry Experience through Experiences contracts, then complete the first ConstructorBots loop: inspect Worksite, dispatch BOT-01 through `workshop.construction.machine-dispatch`, and observe authoritative lifecycle/output.
+4. Resolve the canonical Workshop Moniker and Foundry Experience through Experiences contracts, then complete the [ConstructorBots #40](https://github.com/TrentBest/ConstructorBots/issues/40) playable loop: inspect Worksite, dispatch BOT-01 through `workshop.construction.machine-dispatch`, and observe authoritative lifecycle/output.
 ## Visualize stereo smoke path — source integration and APK build complete
 
 The Android host now has a source dependency on `TheSingularityWorkshop.Visualize.GPU.Vulkan`. Its build workflow checks out Visualize plus the FSM_API and MicroBundleDomain source dependencies; no NuGet package is published or consumed for this bridge.
