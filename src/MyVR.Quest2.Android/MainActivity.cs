@@ -2278,4 +2278,62 @@ public sealed class MainActivity : Activity
             }
         });
     }
+
+    private sealed class OpenXrImageLease : IVulkanBorrowedImageLease
+    {
+        private const int Invalid = 0;
+        private const int Acquired = 1;
+        private const int Waited = 2;
+        private const int Released = 3;
+        private int _state;
+
+        public OpenXrImageLease(object generation, uint imageIndex)
+        {
+            SwapchainGeneration = generation ?? throw new ArgumentNullException(nameof(generation));
+            ImageIndex = imageIndex;
+        }
+
+        private object SwapchainGeneration { get; }
+        private uint ImageIndex { get; }
+
+        public bool IsUsableFor(object swapchainGeneration, uint imageIndex) =>
+            ReferenceEquals(SwapchainGeneration, swapchainGeneration) &&
+            ImageIndex == imageIndex &&
+            Volatile.Read(ref _state) == Waited;
+
+        public void MarkAcquired()
+        {
+            while (true)
+            {
+                var current = Volatile.Read(ref _state);
+                if (current is Acquired or Waited)
+                {
+                    throw new InvalidOperationException("The OpenXR image lease is already active.");
+                }
+
+                if (Interlocked.CompareExchange(ref _state, Acquired, current) == current)
+                {
+                    return;
+                }
+            }
+        }
+
+        public void MarkWaited()
+        {
+            if (Interlocked.CompareExchange(ref _state, Waited, Acquired) != Acquired)
+            {
+                throw new InvalidOperationException("The OpenXR image must be acquired before it can be marked waited.");
+            }
+        }
+
+        public void MarkReleased()
+        {
+            if (Interlocked.CompareExchange(ref _state, Released, Waited) != Waited)
+            {
+                throw new InvalidOperationException("Only a waited OpenXR image lease can be marked released.");
+            }
+        }
+
+        public void Invalidate() => Interlocked.Exchange(ref _state, Invalid);
+    }
 }
