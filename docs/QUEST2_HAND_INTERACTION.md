@@ -4,9 +4,9 @@
 
 ## Product requirement
 
-The first ConstructorBots MyVR build is a native immersive app whose primary interaction is the player's tracked hands. A controller-only port of the browser game does not satisfy the target. The Quest 2 must show the player's hands in the world and let the player use them to approach, point at, inspect, and operate the actual ConstructorBots workcell.
+The first ConstructorBots MyVR build follows the cross-host playable slice in [ConstructorBots #40](https://github.com/TrentBest/ConstructorBots/issues/40): it is a native immersive app whose primary interaction is the player's tracked hands. A controller-only port of the browser game does not satisfy the target. The Quest 2 must show the player's hands in the world and let the player use them to approach, point at, inspect, and operate the actual ConstructorBots workcell.
 
-The canonical Moniker remains the intended arrival identity. Until Experiences publishes the immutable Experience identity and the shared runtime path can resolve it, a clearly labelled development-only Foundry fixture may be used for engineering iteration. It must not invent an Experience ID, BundleId, version, or content hash.
+The canonical Moniker remains the intended arrival identity. [Experiences #74](https://github.com/TrentBest/TheSingularityWorkshop.Experiences/issues/74) owns the unresolved immutable publication identity. Until that contract and the shared runtime path can resolve it, a clearly labelled development-only Foundry fixture may be used for engineering iteration. It must not invent an Experience ID, BundleId, version, or content hash.
 
 ## Ownership
 
