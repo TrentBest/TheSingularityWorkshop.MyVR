@@ -580,7 +580,8 @@ public sealed class MainActivity : Activity
 
     private byte[] ReadAndroidAsset(string assetName)
     {
-        using var stream = Assets.Open(assetName);
+        var assetManager = Assets ?? throw new InvalidOperationException("Android assets are unavailable before activity creation.");
+        using var stream = assetManager.Open(assetName);
         using var memory = new MemoryStream();
         stream.CopyTo(memory);
         return memory.ToArray();
@@ -1990,7 +1991,7 @@ public sealed class MainActivity : Activity
 
         var projectionLayer = new CompositionLayerProjection
         {
-            Type = StructureType.TypeCompositionLayerProjection,
+            Type = StructureType.CompositionLayerProjection,
             Space = _appSpace,
             ViewCount = 2,
             Views = projectionViews
@@ -2018,7 +2019,7 @@ public sealed class MainActivity : Activity
         return result;
     }
 
-    private CompositionLayerProjectionView CreateProjectionView(ImmersiveView view, Swapchain swapchain)
+    private unsafe CompositionLayerProjectionView CreateProjectionView(ImmersiveView view, Swapchain swapchain)
     {
         var pose = new Posef(
             new Quaternionf(view.Orientation.X, view.Orientation.Y, view.Orientation.Z, view.Orientation.W),
