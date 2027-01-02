@@ -1705,14 +1705,16 @@ public sealed class MainActivity : Activity
         {
             _framePacingStarted = true;
             SetStatus(
-                _swapchainImageLifecycleObserved
-                    ? "OpenXR frame pacing active. Both eye swapchain images are acquired, waited, and released; projection-layer rendering remains pending."
-                    : "OpenXR frame pacing active. Stereo swapchains and images are enumerated; projection-layer rendering remains pending.");
+                _projectionLayerObserved
+                    ? "OpenXR frame pacing active. Visualize is submitting a fence-completed stereo smoke scene; physical Quest pixels remain to be confirmed."
+                    : _swapchainImageLifecycleObserved
+                        ? "OpenXR frame pacing active. Both eye images are rendered and released; waiting for the first accepted stereo projection layer."
+                        : "OpenXR xrWaitFrame/xrBeginFrame cadence is active; the first stereo projection frame is pending.");
             Log.Info(
                 LogTag,
-                _swapchainImageLifecycleObserved
-                    ? "OpenXR per-eye swapchain acquire/wait/release is active; xrEndFrame still submits zero layers."
-                    : "OpenXR xrWaitFrame/xrBeginFrame/xrEndFrame cadence is active with no projection layer.");
+                _projectionLayerObserved
+                    ? "OpenXR xrEndFrame accepted the Visualize-backed stereo projection layer."
+                    : "OpenXR frame pacing is active; no accepted projection layer has been observed yet.");
         }
     }
 
