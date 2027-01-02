@@ -1876,6 +1876,8 @@ public sealed class MainActivity : Activity
         if (colorView is null)
         {
             var image = new VkImage { Handle = images[slot].Image };
+            // XR_KHR_vulkan_enable2 guarantees the waited Vulkan swapchain image
+            // is compatible with COLOR_ATTACHMENT_OPTIMAL on the binding queue.
             var target = new VulkanBorrowedImageTarget(
                 image,
                 (VkFormat)_swapchainSelection.FormatId,
