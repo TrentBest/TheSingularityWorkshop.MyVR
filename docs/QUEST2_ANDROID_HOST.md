@@ -84,7 +84,7 @@ The native OpenXR hand-tracking acquisition path is source-integrated and covere
 5. Replace the smoke workload with Renderer-produced draw intent and canonical Experience identity/artifact resolution through Experiences. Preserve MyVR's ownership of frame pacing, swapchains, and projection submission.
 6. Add tracked-hand presentation and the ConstructorBots Foundry interaction loop; keep physical Quest compatibility and visual confirmation as explicit owner-device gates.
 
-No emulator or CI workflow can guarantee physical Quest 2 compatibility. Do not request headset setup until the software path can show the Workshop Moniker rather than the diagnostic bootstrap screen.
+No emulator or CI workflow can guarantee physical Quest 2 compatibility. The physical headset is now the required final check for the bounded smoke-render path. The triangle is deliberately a development-only pipeline diagnostic, not the Workshop Moniker or a substitute for canonical Experience resolution; proceed to the Foundry scene only after actual Quest pixels are confirmed.
 
 ## Visualize stereo smoke path — source integration in progress
 
