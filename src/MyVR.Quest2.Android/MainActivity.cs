@@ -31,6 +31,7 @@ using VkQueueFlags = Silk.NET.Vulkan.QueueFlags;
 using VkResult = Silk.NET.Vulkan.Result;
 using VkFormat = Silk.NET.Vulkan.Format;
 using TheSingularityWorkshop.MyVR;
+using TheSingularityWorkshop.Visualize.GPU.Vulkan;
 
 namespace MyVR.Quest2.Android;
 
@@ -84,6 +85,8 @@ public sealed class MainActivity : Activity
     private uint? _vulkanDriverVersion;
     private VkDevice _vulkanDevice;
     private VkQueue _graphicsQueue;
+    private VulkanGpuDevice? _visualizeGpu;
+    private readonly object _vulkanQueueSynchronization = new();
     private Session _session;
     private XrSpace _appSpace;
     private Swapchain _leftEyeSwapchain;
@@ -150,6 +153,7 @@ public sealed class MainActivity : Activity
             InitializeOpenXrLoader();
             CreateOpenXrInstanceAndFindHeadset();
             CreateVulkanDeviceAndOpenXrSession();
+            InitializeVisualizeVulkanAdapter();
             CreateOpenXrReferenceSpace();
             CreatePrimaryStereoSwapchains();
             _sessionLifecycle = new DeviceSessionLifecycleBridge(new DeviceRuntimeSession());
@@ -526,6 +530,42 @@ public sealed class MainActivity : Activity
             _hasSession = true;
             CreateOpenXrHandTrackers();
         }
+    }
+
+    private void InitializeVisualizeVulkanAdapter()
+    {
+        if (_vulkan is null || !_hasVulkanInstance || !_hasVulkanDevice)
+        {
+            throw new InvalidOperationException("The OpenXR-negotiated Vulkan device is unavailable for Visualize.");
+        }
+
+        var context = new VulkanBorrowedDeviceContext(
+            _vulkan,
+            _vulkanInstance,
+            _vulkanPhysicalDevice,
+            _vulkanDevice,
+            _graphicsQueue,
+            _queueFamilyIndex,
+            _vulkanQueueSynchronization,
+            QueueIndex: 0);
+        _visualizeGpu = VulkanGpuDevice.CreateBorrowedAsync(context).GetAwaiter().GetResult();
+
+        Log.Info(
+            LogTag,
+            $"Visualize borrowed the OpenXR Vulkan device '{_vulkanDeviceName}' on queue family {_queueFamilyIndex}; host retains Vulkan device and queue ownership.");
+    }
+
+    private void DisposeVisualizeVulkanAdapter()
+    {
+        var visualizeGpu = _visualizeGpu;
+        _visualizeGpu = null;
+        if (visualizeGpu is null)
+        {
+            return;
+        }
+
+        visualizeGpu.DisposeAsync().GetAwaiter().GetResult();
+        Log.Info(LogTag, "Visualize Vulkan child resources and command pool were retired before host Vulkan device destruction.");
     }
 
     private unsafe void CreateOpenXrReferenceSpace()
@@ -1912,6 +1952,7 @@ public sealed class MainActivity : Activity
 
         if (_hasVulkanDevice && _vulkan is not null)
         {
+            DisposeVisualizeVulkanAdapter();
             _vulkan.DestroyDevice(_vulkanDevice, null);
             _hasVulkanDevice = false;
             _vulkanDevice = default;
