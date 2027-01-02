@@ -164,9 +164,10 @@ public readonly record struct ImmersiveSwapchainSelection
         var maximumHeight = Math.Min(views[0].MaxImageRectHeight, views[1].MaxImageRectHeight);
         var height = Math.Min(recommendedHeight, maximumHeight);
 
-        var sampleCount = Math.Min(
-            views[0].RecommendedSwapchainSampleCount,
-            views[1].RecommendedSwapchainSampleCount);
+        // The first Visualize Vulkan path uses single-sample color and depth
+        // attachments. Choose the universally required 1x sample mode rather
+        // than the runtime's possibly multi-sampled recommendation.
+        const uint sampleCount = 1;
 
         return new ImmersiveSwapchainSelection(
             selectedFormat,
