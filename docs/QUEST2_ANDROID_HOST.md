@@ -1,6 +1,6 @@
 # Quest 2 Android host
 
-**Status:** source-integrated OpenXR session and empty-frame candidate; physical Quest 2 compatibility is not yet verified.
+**Status (2027-01-01):** the Visualize-backed stereo smoke path is source-integrated and the exact-head ARM64 signed APK build has passed. Physical Quest 2 pixel confirmation remains the next gate.
 
 ## Target and dependencies
 
@@ -24,32 +24,23 @@ The Android activity currently:
 7. Processes OpenXR session-state events on a dedicated Android `HandlerThread`; it begins the session only after both Android resume and OpenXR READY, ends on STOPPING, tracks visibility/focus and terminal loss/exit, and tears down acquired host resources in order.
 8. Runs the OpenXR frame cadence on the XR worker while the session is running: `xrWaitFrame`, `xrBeginFrame`, and `xrEndFrame`. The event pump immediately schedules the next iteration after the runtime-paced frame; it uses a modest delayed poll while the session is not running.
 9. For renderable frames, calls `xrLocateViews` for `PRIMARY_STEREO` at the predicted display time in the LOCAL space, requires exactly two views and valid position/orientation flags, and copies each eye pose and asymmetric FOV into the portable `ImmersiveView` contract.
-10. Uses `ImmersiveFrameSubmission` to validate frame state and stereo-view ordering. The current diagnostic frame intentionally aborts its portable render-work path and ends the native OpenXR frame with zero layers.
-11. The current source candidate enumerates runtime primary-stereo view descriptors and Vulkan swapchain formats, applies `ImmersiveSwapchainSelection`, creates separate left/right color-attachment swapchains, and enumerates their `SwapchainImageVulkan2KHR` images. Swapchains are destroyed before the session during ordered teardown.
-12. On renderable frames, the host acquires and waits for both runtime-owned eye images before releasing either one, validates each native image index against the enumerated image count, and records the lifecycle in `ImmersiveFrameSubmission`. The interval while both images remain acquired is the reserved Renderer/Visualize draw window. No GPU draw occurs there yet: the host releases both images without calling `MarkSwapchainImageRendered`, so the portable guard continues to reject projection-layer preparation and the host submits zero layers.
+10. Uses `ImmersiveFrameSubmission` to validate both eyes' acquire, wait, render, fence-completion, release, and projection-preparation transitions. A projection layer is prepared only after both eye draws have completed and both runtime images have been released.
+11. Enumerates runtime primary-stereo view descriptors and Vulkan swapchain formats, applies `ImmersiveSwapchainSelection`, explicitly chooses 1x sampling for the current renderer, creates separate left/right color-attachment swapchains, and enumerates their `SwapchainImageVulkan2KHR` images. Swapchains are destroyed before the session during ordered teardown.
+12. On renderable frames, the host acquires and waits for both runtime-owned eye images, creates generation/index-scoped Visualize borrowed targets, renders a shared world-space smoke triangle with each eye's located pose/FOV, waits for both Visualize fences, releases both images, and submits a real two-view OpenXR projection layer.
 
 The frame loop and stereo view/image lifecycle are real source integrations, but the host still displays a diagnostic Android `TextView`; no visible Experience is rendered.
 
 ## Current rendering boundary
 
-The portable core includes `ImmersiveViewConfiguration` and `ImmersiveSwapchainSelection`, which validate runtime-reported per-eye limits and select a common single-layer configuration for separate left/right swapchains. The Android source candidate now enumerates native primary-stereo descriptors and Vulkan formats, applies the selector, creates the per-eye swapchains, and enumerates their runtime-owned Vulkan images. Candidate source: [`3fb8cb7`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/3fb8cb71e1505772a278c9dcdb26263c0da3abad). Exact-head Android build and ARM64 APK packaging passed at `9953c87` in [run #48468953388](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/48468953388).
+MyVR source-references `TheSingularityWorkshop.Visualize.GPU.Vulkan` directly. The Quest Android build checks out Visualize, FSM_API, and MicroBundleDomain source; it does not publish or consume a Visualize NuGet package.
 
-<badge>Implemented</badge> Runtime-paced `xrWaitFrame` / `xrBeginFrame` / `xrEndFrame` cadence and primary-stereo `xrLocateViews` for renderable frames.
+The host passes the exact OpenXR-negotiated Vulkan instance, physical device, logical device, graphics queue, queue family, and one shared synchronization gate into `VulkanBorrowedDeviceContext`. Each eye swapchain maintains generation/index-specific acquisition leases. Visualize creates its own color image view and paired device-local depth attachment, renders into the runtime-owned color image without taking ownership of it, and returns only after its fence signals. MyVR releases each image only after the corresponding completion and submits projection views from the exact `xrLocateViews` poses and FOVs.
 
-<badge>Source candidate</badge> Native primary-stereo view/format enumeration, common selection, separate left/right swapchain creation, runtime Vulkan image enumeration, and per-renderable-frame acquisition/wait of both eye images before either is released. Commit `d32505c` creates the two-eye renderer insertion window; no draw is issued and no eye is marked rendered. The portable frame guard therefore continues to reject projection preparation.
+The first workload is one shared world-space triangle placed and oriented from the initial stereo pose. Both eyes use the same world transform with their own view/projection matrices, so the triangle should remain fixed in the room as the user moves their head. Visualize reuses its graphics pipeline and small immutable workload buffers across eyes and frames. This is deliberately diagnostic geometry—not a canonical Experience, the Workshop Moniker, or the ConstructorBots Foundry scene.
 
-<badge>Pending</badge> Projection-view/layer construction, Vulkan drawing into acquired images, and non-empty layer submission.
+**Build evidence:** MyVR exact-head CI passed 114/114 tests and the Experiences manifest source-contract check. The exact-head Quest Android workflow produced a signed ARM64 APK and verified the Quest/OpenXR manifest markers, ARM64 OpenXR loader, and both compiled Visualize shader assets. The APK artifact is available from [Quest Android Host run #53227203083](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/53227203083).
 
-<badge>Pending</badge> Vulkan render pass/pipeline, shader loading, vertex/index/material resource upload, and drawing into OpenXR-owned swapchain images.
-
-<badge>Pending</badge> Renderer → Visualize resource resolution and a Visualize Vulkan backend that borrows the OpenXR-owned instance/device/queue with explicit ownership and synchronization.
-
-<badge>Partial</badge> The portable core now validates timestamped, confidence-bearing spatial pose observations, named coordinate-frame transforms, tracking-loss states, and per-effector ordering. The Android host now enables `XR_EXT_hand_tracking` when advertised, resolves its native entry points without adding a package, creates left/right session-owned hand trackers, and calls `xrLocateHandJointsEXT` for the 26-joint default set at each renderable frame's predicted display time in the same LOCAL space as the eye views. It now converts the 26 native joint slots into SDK-neutral `HandJointObservation` values in the named `openxr.local` frame, uses the predicted display time as the monotonic nanosecond timestamp, maps OpenXR validity/tracked flags into `Tracked` / `NotTracked` / `Lost`, and sends the poses through `SpatialObservationSequence` so duplicate or out-of-order samples are rejected. An inactive hand publishes explicit `Lost` observations rather than reusing stale positions. The current adapter still has no consumer/render path for these observations: it does **not yet** render hand meshes, drive shared Gestures/FSM_UserIO semantics, or submit a projection layer. Haptics and spatial audio remain pending.
-
-<badge>Pending</badge> Canonical Experience artifact resolution, default Experience 0 selection, and Moniker → Workshop Experience transition.
-
-A non-empty stereo projection path is now source-integrated: Visualize borrows the OpenXR-negotiated Vulkan device, renders a small per-eye smoke triangle into the acquired runtime images, and MyVR submits the matching projection layer only after both render fences complete. This source path is awaiting exact-head Android CI and physical Quest 2 confirmation; until those pass, it is not a verified headset presentation.
-
+**Still unverified:** the APK has not yet been run on a physical Quest 2. No physical headset pixel proof is claimed. Renderer-produced production workloads, canonical Experience identity/Moniker resolution, visible hand rendering, and the ConstructorBots Foundry interaction loop remain future gates.
 ## Core lifecycle bridge status
 
 The Android activity creates a `DeviceRuntimeSession` after OpenXR session creation and connects `DeviceSessionLifecycleBridge` to the real host event path:
@@ -60,33 +51,27 @@ The Android activity creates a `DeviceRuntimeSession` after OpenXR session creat
 
 The device runtime session is independent of Experience identity; canonical Experience resolution can occur later without blocking host lifecycle tracking. Native OpenXR state remains in the Android host for SDK precondition checks.
 
-## Latest exact-head evidence — 2026-12-27
+## Latest exact-head evidence — 2027-01-01
 
-Current `development` head: [`ea7d551a1f1222d172e9fbac0f1585ce36f1410b`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/ea7d551a1f1222d172e9fbac0f1585ce36f1410b) — `Fix Vulkan physical-device name buffer access`.
+Current MyVR `development` head: [`f5a95b24c022733d5c0ac28cfc5a82733057fc81`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/f5a95b24c022733d5c0ac28cfc5a82733057fc81).
 
-All four repository workflows completed against this exact commit:
+- [MyVR CI #53227203192](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/53227203192) — passed; **114/114** MyVR.Core tests passed and the Experiences manifest source-contract job passed.
+- [Quest 2 Android Host #53227203083](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/53227203083) — passed on the exact MyVR head. Produced the signed ARM64 APK `org.thesingularityworkshop.myvr.quest2`. Manifest checks passed for Quest VR/OpenXR categories and Quest 2 device marker. APK checks passed for `lib/arm64-v8a/libopenxr_loader.so`, `assets/triangle.vert.spv`, and `assets/triangle.frag.spv`.
+- [Sith Policy #53227203081](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/53227203081) — passed.
+- [MyVR GitHub Pages #53227203387](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/53227203387) — queued at the time of this checkpoint.
 
-- [MyVR CI #52184807366](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/52184807366) — passed core build/tests and the Experiences source-contract build/test.
-- [Quest 2 Android Host #52184807365](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/52184807365) — passed Android ARM64 build and packaged OpenXR-loader verification.
-- [MyVR GitHub Pages #52184807988](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/52184807988) — validation, artifact packaging, and deployment passed. Live Arrival Bay: https://trentbest.github.io/TheSingularityWorkshop.MyVR/.
-- [Sith Policy #52184807368](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/52184807368) — development-branch evaluator completed with a warning. The current inventory contains 16 branches, not the required `development` + `master` pair. The workflow succeeds on a development push because branch enforcement is intentionally blocking on the default `master` branch.
+APK artifact: `myvr-quest2-android-arm64-apk`, artifact ID `18436902781`, expires 2027-01-09. SHA-256 of the extracted signed APK: `e4f407c4e429e060f86a90a877be7d0e48b0bed2ec623c78382439ca9dad7e49`.
 
-No branch was deleted, merged, or rewritten. The exact-head source change corrects Vulkan physical-device name buffer access only; it does not add a draw path or change the rendering status.
+The Android workflow checked out Visualize source commit [`6bd1420e0b46b7317113f42b937586ef11a443d5`](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/commit/6bd1420e0b46b7317113f42b937586ef11a443d5), plus FSM_API commit `9d39eb4dc7605ff82dcfee31c34d7f0d0a5c3651` and the MicroBundleDomain `development` source. The Visualize production project compiled as part of the Android build. Visualize's own full test suite is separately queued on its newer development head after a test-only reflection fix; Observer and Capsule Clinic proofs passed on that head. Its four-branch Sith Policy failure is unchanged; no branch was altered.
 
-The native OpenXR hand-tracking acquisition path is source-integrated and covered by the Android build/portable tests. Physical Quest runtime acquisition and visible hand presentation remain unverified. The Android activity still submits zero projection layers and displays diagnostic status rather than an Experience. These results prove software build/test/package and Pages deployment only; they do not prove physical Quest compatibility or visible headset output.
-
+No branch was deleted, merged, or rewritten. NuGet remains frozen. These results prove exact-head source compilation, portable tests, Android packaging, and APK contents—not physical Quest runtime compatibility or visible headset output.
 ## Path to the first visible Experience
 
-1. Native primary-stereo view/format enumeration, common selection, separate left/right swapchain creation, Vulkan image enumeration, and a two-eye acquire/wait window before release are source-integrated at `d32505c`; exact-head CI evidence is pending.
-2. Source-integrate the Visualize Vulkan adapter into the Android host without NuGet publication: CI checks out the Visualize, FSM_API, and MicroBundleDomain source dependencies. MyVR supplies its OpenXR Vulkan handles and one shared queue-synchronization gate.
-3. For each eye image, maintain a generation/index-specific acquisition lease, create a Visualize-owned image view and matching depth attachment, render the smoke workload, wait for the Visualize fence, then release the image and submit the two projection views.
-4. Validate shader asset packaging, Android ARM64 build, exact-head CI, runtime behavior, and actual Quest 2 pixels. The smoke triangle is only a pipeline proof; it is not a canonical Experience or the Foundry scene.
-5. Replace the smoke workload with Renderer-produced draw intent and canonical Experience identity/artifact resolution through Experiences. Preserve MyVR's ownership of frame pacing, swapchains, and projection submission.
-6. Add tracked-hand presentation and the ConstructorBots Foundry interaction loop; keep physical Quest compatibility and visual confirmation as explicit owner-device gates.
-
-No emulator or CI workflow can guarantee physical Quest 2 compatibility. The physical headset is now the required final check for the bounded smoke-render path. The triangle is deliberately a development-only pipeline diagnostic, not the Workshop Moniker or a substitute for canonical Experience resolution; proceed to the Foundry scene only after actual Quest pixels are confirmed.
-
-## Visualize stereo smoke path — source integration in progress
+1. Install the signed ARM64 APK on Quest 2 and confirm the smoke triangle appears in both eyes and remains anchored in world space during head movement. Capture the first physical runtime/log evidence.
+2. Replace the diagnostic workload with Renderer-produced draw intent while preserving Experiences as the authority for canonical identity, authored semantics, and shared state. Do not add a local MyVR Experience resolver or fake canonical IDs.
+3. Add visible tracked-hand presentation and verify tracking/focus/session loss releases held interactions. Keep shared Gestures/FSM_UserIO semantics in their owning repositories.
+4. Resolve the canonical Workshop Moniker and the Foundry Experience through Experiences contracts, then complete the first ConstructorBots loop: inspect Worksite, dispatch BOT-01 through `workshop.construction.machine-dispatch`, and observe authoritative lifecycle/output.
+## Visualize stereo smoke path — source integration and APK build complete
 
 The Android host now has a source dependency on `TheSingularityWorkshop.Visualize.GPU.Vulkan`. Its build workflow checks out Visualize plus the FSM_API and MicroBundleDomain source dependencies; no NuGet package is published or consumed for this bridge.
 
@@ -94,7 +79,7 @@ The host passes the Vulkan instance, runtime-selected physical device, logical d
 
 The first visible candidate is a bright triangle positioned two metres in front of each located eye. The Android workflow compiles the existing Visualize triangle shaders into APK assets. MyVR renders both eyes through `RenderBorrowedAsync`, waits for its completion result, releases both images, and constructs the projection views from the exact `xrLocateViews` poses and FOVs.
 
-**Verification status:** this is code now present on `development`, not yet a successful Android build, live OpenXR run, or Quest 2 pixel proof. CI is pending. Do not treat the smoke triangle as the canonical Workshop/Foundry scene. The next acceptance checkpoint is the signed ARM64 APK plus a physical headset observation showing the triangle remains stable as the user moves their head.
+**Verification status:** exact-head MyVR CI and signed ARM64 APK build passed; the APK contains the Visualize shaders and ARM64 OpenXR loader. This does not establish a live OpenXR runtime or Quest 2 pixel proof. Do not treat the smoke triangle as the canonical Workshop/Foundry scene. The next acceptance checkpoint is physical headset observation showing the triangle remains stable as the user moves their head.
 
 ## Owner-directed next playable milestone — ConstructorBots, hand-first
 
