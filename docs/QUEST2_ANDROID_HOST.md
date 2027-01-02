@@ -53,7 +53,7 @@ The device runtime session is independent of Experience identity; canonical Expe
 
 ## Latest exact-head evidence — 2027-01-01
 
-Latest verified application-source head: [`f5a95b24c022733d5c0ac28cfc5a82733057fc81`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/f5a95b24c022733d5c0ac28cfc5a82733057fc81). The current `development` head [`2b3a6e80d2e21e5244ef06c31c323a8c0e3c5320`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/2b3a6e80d2e21e5244ef06c31c323a8c0e3c5320) consists of documentation-only follow-ups after that verified application-source commit.
+Latest verified application-source head: [`f5a95b24c022733d5c0ac28cfc5a82733057fc81`](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/commit/f5a95b24c022733d5c0ac28cfc5a82733057fc81). All subsequent `development` commits after that verified application-source commit are documentation-only follow-ups.
 
 - [MyVR CI #53227203192](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/53227203192) — passed; **114/114** MyVR.Core tests passed and the Experiences manifest source-contract job passed.
 - [Quest 2 Android Host #53227203083](https://github.com/TrentBest/TheSingularityWorkshop.MyVR/actions/runs/53227203083) — passed on the exact MyVR head. Produced the signed ARM64 APK `org.thesingularityworkshop.myvr.quest2`. Manifest checks passed for Quest VR/OpenXR categories and Quest 2 device marker. APK checks passed for `lib/arm64-v8a/libopenxr_loader.so`, `assets/triangle.vert.spv`, and `assets/triangle.frag.spv`.
