@@ -67,6 +67,19 @@ jobs:
         working-directory: src/MyVR.Quest2.Android
         run: dotnet workload install android
 
+      - name: Install GLSL shader compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes glslang-tools
+
+      - name: Compile Visualize graphics shaders for Android assets
+        run: |
+          set -euo pipefail
+          assets="src/MyVR.Quest2.Android/Assets"
+          mkdir -p "$assets"
+          glslangValidator -V TheSingularityWorkshop.Visualize/samples/VulkanTransferProof/Shaders/triangle.vert -o "$assets/triangle.vert.spv"
+          glslangValidator -V TheSingularityWorkshop.Visualize/samples/VulkanTransferProof/Shaders/triangle.frag -o "$assets/triangle.frag.spv"
+
       - name: Restore Android host
         working-directory: src/MyVR.Quest2.Android
         run: dotnet restore MyVR.Quest2.Android.csproj
