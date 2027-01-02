@@ -632,7 +632,8 @@ public sealed class MainActivity : Activity
         var centerPosition = (leftEye.Position + rightEye.Position) * 0.5f;
         var centerOrientation = Quaternion.Slerp(leftEye.Orientation, rightEye.Orientation, 0.5f);
         var pointInFrontOfEyes = centerPosition + Vector3.Transform(new Vector3(0f, 0f, -2f), centerOrientation);
-        var world = Matrix4x4.CreateTranslation(pointInFrontOfEyes);
+        var world = Matrix4x4.CreateFromQuaternion(centerOrientation) *
+                    Matrix4x4.CreateTranslation(pointInFrontOfEyes);
         var components = new[]
         {
             world.M11, world.M12, world.M13, world.M14,
