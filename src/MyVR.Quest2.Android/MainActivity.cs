@@ -1092,6 +1092,18 @@ public sealed class MainActivity : Activity
             return !_hasLeftEyeSwapchain && !_hasRightEyeSwapchain;
         }
 
+        // Retire Visualize-owned views and depth allocations before their
+        // OpenXR swapchain generations are destroyed. RenderBorrowedAsync is
+        // fence-complete on return, and the XR event pump is stopped on teardown.
+        if (_hasRightEyeSwapchain)
+        {
+            RetireVisualizeSwapchainGeneration(1);
+        }
+        if (_hasLeftEyeSwapchain)
+        {
+            RetireVisualizeSwapchainGeneration(0);
+        }
+
         // Swapchains are session children and must be destroyed before the
         // session. Retire right then left, retaining all remaining handles if
         // the runtime rejects either destruction.
