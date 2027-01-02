@@ -1530,14 +1530,13 @@ public sealed class MainActivity : Activity
                     if (!_stereoViewsLocated)
                     {
                         _stereoViewsLocated = true;
-                        SetStatus("OpenXR stereo view tracking is active. Native per-eye swapchain images are enumerated; acquire/wait/release is the active frame milestone.");
+                        SetStatus("OpenXR stereo view tracking is active. Visualize is preparing the first borrowed-image stereo draw.");
                         Log.Info(LogTag, "The runtime supplied two valid primary-stereo eye poses and asymmetric FOV values.");
                     }
 
                     // Keep both runtime-owned images acquired and waited together.
-                    // This is the renderer insertion window: Visualize must finish
-                    // both eye draws before either image is released. Until that
-                    // backend exists, release both without marking them rendered.
+                    // Visualize draws into both borrowed targets while both leases
+                    // remain live; release is legal only after both fences complete.
                     if (!sessionLossPending && _supportsHandTracking)
                     {
                         sessionLossPending |= SampleHandJoints(frame.PredictedDisplayTime);
@@ -1646,7 +1645,7 @@ public sealed class MainActivity : Activity
                             Log.Info(
                                 LogTag,
                                 $"Native stereo swapchain lifecycle succeeded: left image {leftImageIndex}, " +
-                                $"right image {rightImageIndex}; both images were acquired and waited before release.");
+                                $"right image {rightImageIndex}; both images were rendered, fence-completed, and released.");
                         }
                     }
                 }
