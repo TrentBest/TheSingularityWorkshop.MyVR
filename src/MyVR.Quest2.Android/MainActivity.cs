@@ -98,7 +98,6 @@ public sealed class MainActivity : Activity
     private readonly object _vulkanQueueSynchronization = new();
     private byte[] _visualizeVertexShader = Array.Empty<byte>();
     private byte[] _visualizeFragmentShader = Array.Empty<byte>();
-    private readonly VisualizerWorkloadBytes _questSmokeWorkload = CreateQuestSmokeWorkload();
     private Session _session;
     private XrSpace _appSpace;
     private Swapchain _leftEyeSwapchain;
@@ -608,7 +607,7 @@ public sealed class MainActivity : Activity
         return new VisualizerView(eye.Position, view, projection);
     }
 
-    private static VisualizerWorkloadBytes CreateQuestSmokeWorkload()
+    private static VisualizerWorkloadBytes CreateQuestSmokeWorkload(ImmersiveView eye)
     {
         var vertices = new byte[3 * VisualizerWorkloadEncoder.VertexStrideBytes];
         WriteSingle(vertices, 0, -0.42f);
@@ -627,7 +626,8 @@ public sealed class MainActivity : Activity
         BinaryPrimitives.WriteUInt32LittleEndian(indices.AsSpan(8, 4), 2);
 
         var instances = new byte[VisualizerWorkloadEncoder.InstanceStrideBytes];
-        var world = Matrix4x4.CreateTranslation(0f, 0f, -2f);
+        var pointInFrontOfEye = eye.Position + Vector3.Transform(new Vector3(0f, 0f, -2f), eye.Orientation);
+        var world = Matrix4x4.CreateTranslation(pointInFrontOfEye);
         var components = new[]
         {
             world.M11, world.M12, world.M13, world.M14,
@@ -1572,7 +1572,7 @@ public sealed class MainActivity : Activity
                                 var leftCompletion = _visualizeGpu!.RenderBorrowedAsync(
                                     leftTarget.Color,
                                     leftTarget.Depth,
-                                    _questSmokeWorkload,
+                                    CreateQuestSmokeWorkload(leftView),
                                     _visualizeVertexShader,
                                     _visualizeFragmentShader,
                                     CreateVisualizerView(leftView)).GetAwaiter().GetResult();
@@ -1587,7 +1587,7 @@ public sealed class MainActivity : Activity
                                 var rightCompletion = _visualizeGpu.RenderBorrowedAsync(
                                     rightTarget.Color,
                                     rightTarget.Depth,
-                                    _questSmokeWorkload,
+                                    CreateQuestSmokeWorkload(rightView),
                                     _visualizeVertexShader,
                                     _visualizeFragmentShader,
                                     CreateVisualizerView(rightView)).GetAwaiter().GetResult();
