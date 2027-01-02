@@ -54,10 +54,11 @@ if (-not $adb -and $sdkRoot) {
     if (Test-Path $candidate) { $adb = Get-Item $candidate }
 }
 if ($adb) {
-    Write-Check 'ADB executable' 'OK' $adb.Source
-    & $adb.Source version
+    $adbPath = if ($adb.Source) { $adb.Source } else { $adb.FullName }
+    Write-Check 'ADB executable' 'OK' $adbPath
+    & $adbPath version
     Write-Host 'Connected Android devices:'
-    & $adb.Source devices -l
+    & $adbPath devices -l
 } else {
     Write-Check 'ADB executable' 'MISSING' 'install Android Platform-Tools or use the ADB bundled with Meta Quest Developer Hub'
 }
