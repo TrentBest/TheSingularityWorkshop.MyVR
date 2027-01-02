@@ -187,10 +187,10 @@ public sealed class MainActivity : Activity
                 "OpenXR event processing and device-session lifecycle tracking are active.\n" +
                 "The runtime frame loop starts after READY and Android resume; stereo views are located on renderable frames.\n" +
                 $"Primary-stereo swapchains and { _leftEyeSwapchainImages.Length + _rightEyeSwapchainImages.Length } runtime-owned Vulkan images are enumerated.\n" +
-                "Per-eye swapchain image acquire/wait/release is implemented on renderable frames. " +
+                "Visualize now borrows this runtime-selected Vulkan device and renders a stereo smoke scene into acquired eye images before projection submission. " +
                 $"Runtime hand-tracking extension: {(_supportsHandTracking ? "advertised and enabled; left/right trackers created and 26 joints sampled at predicted display time" : "not advertised")}. " +
-                "Visible hand rendering, shared semantic interaction, projection-layer submission, Vulkan scene rendering, " +
-                "canonical Experience resolution, and Workshop Moniker presentation remain pending.\n\n" +
+                "Physical Quest pixel confirmation, visible hand rendering, shared semantic interaction, canonical Experience resolution, " +
+                "and Workshop Moniker presentation remain pending.\n\n" +
                 FormatHostCapabilityMap());
             Log.Info(
                 LogTag,
@@ -1409,11 +1409,11 @@ public sealed class MainActivity : Activity
                 break;
 
             case SessionState.Focused:
-                SetStatus("OpenXR session focused. Frame pacing and native stereo swapchains are ready; image acquisition and projection remain pending.");
+                SetStatus("OpenXR session focused. Frame pacing, Visualize stereo rendering, and projection-layer submission are active; physical Quest pixel confirmation remains pending.");
                 break;
 
             case SessionState.Visible:
-                SetStatus("OpenXR session visible. Frame pacing and native stereo swapchains are ready; image acquisition and projection remain pending.");
+                SetStatus("OpenXR session visible. Frame pacing, Visualize stereo rendering, and projection-layer submission are active; physical Quest pixel confirmation remains pending.");
                 break;
 
             case SessionState.LossPending:
@@ -1634,7 +1634,7 @@ public sealed class MainActivity : Activity
                         if (!sessionLossPending && leftImageAcquired && rightImageAcquired && !_swapchainImageLifecycleObserved)
                         {
                             _swapchainImageLifecycleObserved = true;
-                            SetStatus("Both native stereo swapchain images were acquired and waited before release. Renderer drawing and projection-layer submission remain pending.");
+                            SetStatus("Both native stereo swapchain images were rendered by Visualize, fence-completed, and released; the projection layer is being submitted.");
                             Log.Info(
                                 LogTag,
                                 $"Native stereo swapchain lifecycle succeeded: left image {leftImageIndex}, " +
